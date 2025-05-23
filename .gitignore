@@ -11,4 +11,7 @@ wheels/
 
 # configs
 .env
-config.py
+*secrets
+
+# logs
+*logs
