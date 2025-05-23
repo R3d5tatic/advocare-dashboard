@@ -56,7 +56,7 @@ def close_popups(driver, timeout=5):
 
 def login_to_advocare(username, password):
     options = uc.ChromeOptions()
-    # options.add_argument("--headless")
+    options.add_argument("--headless")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-gpu")
     options.add_argument("--disable-dev-shm-usage")

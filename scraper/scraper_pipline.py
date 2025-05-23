@@ -54,7 +54,7 @@ def scrape_advocare_menu(username, password, menu, debug=False):
                 print("❌ Invalid choice. Use 'preferred' or 'retail'.")
                 return
 
-            latest_file = get_latest_file("metrics/orders", f"advocare_{choice}_orders")
+            latest_file = get_latest_file("data/metrics/orders", f"advocare_{choice}_orders")
             if not latest_file:
                 return
 
@@ -79,17 +79,17 @@ if __name__ == "__main__":
     parser.add_argument("--menu", type=str, choices=["reports", "orders", "order-details"], help="Specify the menu to scrape: reports, orders, or order-details")
     parser.add_argument("--debug", action="store_true", help="Enable debug mode (limited scraping for testing)")
     parser.add_argument("--build", action="store_true", help="Build customer_tracker.csv")
-    parser.add_argument("--out", type=str, default="metrics/customer_profiles.csv", help="Output path for CRM profile")
+    parser.add_argument("--out", type=str, default="data/metrics/customer_profiles.csv", help="Output path for CRM profile")
     args = parser.parse_args()
 
     if args.build:
         build_customer_tracker(
-            customers_file=get_latest_file("metrics/customers", "advocare_customers"),
-            new_customers_file=get_latest_file("metrics/new_customers", "advocare_new_customers"),
-            preferred_orders_file=get_latest_file("metrics/orders", "advocare_preferred_orders"),
-            retail_orders_file=get_latest_file("metrics/orders", "advocare_retail_orders"),
-            order_details_file=get_latest_file("metrics/order_details", "order_details"),
-            discount_file="metrics/pcs_tracker/advocare_pcs_discount_tracker.csv",
+            customers_file=get_latest_file("data/metrics/customers", "advocare_customers"),
+            new_customers_file=get_latest_file("data/metrics/new_customers", "advocare_new_customers"),
+            preferred_orders_file=get_latest_file("data/metrics/orders", "advocare_preferred_orders"),
+            retail_orders_file=get_latest_file("data/metrics/orders", "advocare_retail_orders"),
+            order_details_file=get_latest_file("data/metrics/order_details", "order_details"),
+            discount_file="data/metrics/pcs_tracker/advocare_pcs_discount_tracker.csv",
             month_str="05_2025"
         )
     else:

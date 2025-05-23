@@ -83,7 +83,7 @@ def scrape_section(driver, section, debug=False):
         return
     
     out_filename = REPORTS[section].get("out")
-    section_dir = os.path.join("metrics", section)
+    section_dir = os.path.join("data/metrics", section)
     os.makedirs(section_dir, exist_ok=True)
 
     # 🟩 Special handling for PCS Tracker – static table, no month dropdown

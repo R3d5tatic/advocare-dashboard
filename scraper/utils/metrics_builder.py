@@ -33,7 +33,7 @@ def build_customer_tracker(
     discount_file,
     new_customers_file,
     month_str,
-    output_file="metrics/customer_tracker.xlsx"
+    output_file="data/metrics/customer_tracker.xlsx"
 ):
     print("🛠️ Building customer tracker...")
 
