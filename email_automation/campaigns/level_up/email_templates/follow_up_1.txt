@@ -1,0 +1,11 @@
+Subject: Quick Check-in: Still Interested in {{next_level}}?
+
+Hey {{first_name}},
+
+Just checking in to see if you're still interested in reaching the {{next_level}} level. You're still only ${{amount_to_next_level}} away from getting {{discount}} off all your purchases!
+
+Let me know if you have any questions about the discount levels or need help choosing products!
+
+Best regards,
+{{your_name}}
+{{your_contact_info}} 

@@ -1,0 +1,17 @@
+Subject: Miss You! Let's Get Back on Track
+
+Hey {{first_name}},
+
+I noticed it's been a while since your last order of {{last_purchased_item}} on {{last_purchase_date}}. Hope you've been doing well!
+
+I wanted to recommend {{recommended_product}} to help you get back on track.
+
+{{ai_product_recommendation}}
+
+P.S. You're currently at the {{current_level}} level, and you're only ${{amount_to_next_level}} away from reaching {{next_level}} level with {{discount}} off all your purchases!
+
+Would love to help you get back on track with your health goals!
+
+Best regards,
+{{your_name}}
+{{your_contact_info}} 

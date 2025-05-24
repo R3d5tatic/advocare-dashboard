@@ -1,0 +1,11 @@
+Subject: Last Chance: {{next_level}} Level
+
+Hey {{first_name}},
+
+Hope you're doing well! Just wanted to remind you that you're still ${{amount_to_next_level}} away from reaching the {{next_level}} level with {{discount}} off all your purchases.
+
+Is there anything specific you'd like to know about the discount levels? I'm here to help you make the most of your Advocare journey!
+
+Best regards,
+{{your_name}}
+{{your_contact_info}} 

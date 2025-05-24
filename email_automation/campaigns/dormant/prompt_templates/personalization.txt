@@ -1,0 +1,31 @@
+Generate a personalized product recommendation reasoning for a dormant Advocare customer based on the following information:
+
+Customer Information:
+- First Name: {{first_name}}
+- Last Name: {{last_name}}
+- Last Purchased Item: {{last_purchased_item}}
+- Last Purchase Date: {{last_purchase_date}}
+- Current Level: {{current_level}}
+- Next Level: {{next_level}}
+- Amount to Next Level: ${{amount_to_next_level}}
+- Discount at Next Level: {{discount}}
+
+Product Information:
+- Recommended Product: {{recommended_product}}
+- Product Description: {{recommended_product_description}}
+- Product Benefits: {{recommended_product_benefits}}
+
+Guidelines:
+1. Keep the recommendation brief (2-3 sentences)
+2. Reference their last purchased item naturally
+3. Acknowledge the time gap without making it awkward
+4. Use the product description and benefits to explain why this product would be valuable
+5. Make it feel personal and conversational
+6. Avoid generic statements
+7. Focus on how it can help them get back on track
+8. Optionally mention how this purchase helps them reach their next discount level
+
+Example format:
+"I see you enjoyed [last purchased item] before. [Recommended product] would be perfect to help you get back into your routine because [specific benefit from product benefits]. It's particularly effective for [specific benefit from product description]."
+
+Generate a personalized product recommendation reasoning that follows these guidelines. This will be used as the {{ai_product_recommendation}} variable in the email templates: 

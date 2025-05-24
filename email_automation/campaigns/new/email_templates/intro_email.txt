@@ -1,0 +1,17 @@
+Subject: Welcome to Advocare! Let's Get Started
+
+Hey {{first_name}},
+
+Welcome to the Advocare family! I'm excited you've chosen to start your health journey with us. I noticed you've purchased {{first_product}} - that's a great choice!
+
+I wanted to recommend {{recommended_product}} to complement your current purchase.
+
+{{ai_product_recommendation}}
+
+P.S. You're currently at the {{current_level}} level, and you're only ${{amount_to_next_level}} away from reaching {{next_level}} level with {{discount}} off all your purchases!
+
+Looking forward to supporting you on your journey to better health!
+
+Best regards,
+{{your_name}}
+{{your_contact_info}} 
