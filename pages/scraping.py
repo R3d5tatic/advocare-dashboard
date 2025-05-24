@@ -31,23 +31,10 @@ def get_latest_metric_file(folder, prefix):
     files = sorted(glob.glob(pattern), key=os.path.getmtime, reverse=True)
     return files[0] if files else None
 
-# Tracker Build Logic
-def _build_profiles_and_prompt_download():
-    generate_profile_and_tracker(
-        my_customers=st.session_state.my_customers,
-        new_customers=st.session_state.new_customers,
-        preferred_orders=st.session_state.preferred_orders,
-        retail_orders=st.session_state.retail_orders,
-        order_details=st.session_state.order_details,
-        discount_file=st.session_state.pcs_tracker,
-    )
-
-    st.success("✅ Customer Profiles built. Download available in output folder.")
-
 st.title("⛏️ AdvoCare Scraping Pipeline")
 
 # === Settings ===
-with st.expander("⚙️ Scraper Settings", expanded=True):
+with st.expander("⚙️ Scraper Settings", expanded=False):
     # Username and Password
     st.session_state["username"] = st.text_input("AdvoCare Username", st.session_state["username"])
     st.session_state["password"] = st.text_input("AdvoCare Password", st.session_state["password"], type="password")
@@ -67,24 +54,85 @@ with st.expander("⚙️ Scraper Settings", expanded=True):
         st.success("✅ Settings saved!")
 
 # === Individual Steps ===
-run_steps_container = st.container()
-with run_steps_container:
-    with st.expander("🛠 Run Individual Steps", expanded=True):
-        st.session_state.my_customers = st.session_state.get("my_customers") or get_latest_metric_file("data/metrics/customers", "advocare_customers")
-        st.session_state.new_customers = st.session_state.get("new_customers") or get_latest_metric_file("data/metrics/new_customers", "advocare_new_customers")
-        st.session_state.preferred_orders = st.session_state.get("preferred_orders") or get_latest_metric_file("data/metrics/orders", "advocare_preferred_orders")
-        st.session_state.retail_orders = st.session_state.get("retail_orders") or get_latest_metric_file("data/metrics/orders", "advocare_retail_orders")
-        st.session_state.order_details = st.session_state.get("order_details") or get_latest_metric_file("data/metrics/order_details", "order_details")
-        st.session_state.pcs_tracker = st.session_state.get("pcs_tracker") or get_latest_metric_file("data/metrics/pcs_tracker", "advocare_pcs_discount_tracker")
+with st.expander("🛠 Run Individual Steps", expanded=False):
+    st.session_state.my_customers = st.session_state.get("my_customers") or get_latest_metric_file("data/metrics/customers", "advocare_customers")
+    st.session_state.new_customers = st.session_state.get("new_customers") or get_latest_metric_file("data/metrics/new_customers", "advocare_new_customers")
+    st.session_state.preferred_orders = st.session_state.get("preferred_orders") or get_latest_metric_file("data/metrics/orders", "advocare_preferred_orders")
+    st.session_state.retail_orders = st.session_state.get("retail_orders") or get_latest_metric_file("data/metrics/orders", "advocare_retail_orders")
+    st.session_state.order_details = st.session_state.get("order_details") or get_latest_metric_file("data/metrics/order_details", "order_details")
+    st.session_state.pcs_tracker = st.session_state.get("pcs_tracker") or get_latest_metric_file("data/metrics/pcs_tracker", "advocare_pcs_discount_tracker")
 
-        col1, col2, col3 = st.columns(3)
+    logger = make_step_logger()
 
-        with col1:
-            if st.button("🔹 My Customers"):
-                st.session_state.my_customers = scrape_my_customers(
+    # Tracker Build Logic
+    def _build_profiles_and_prompt_download(logger):
+        generate_profile_and_tracker(
+            my_customers=st.session_state.my_customers,
+            new_customers=st.session_state.new_customers,
+            preferred_orders=st.session_state.preferred_orders,
+            retail_orders=st.session_state.retail_orders,
+            order_details=st.session_state.order_details,
+            discount_file=st.session_state.pcs_tracker,
+            log_func=logger
+        )
+
+        st.success("✅ Customer Profiles built. Download available in output folder.")
+    
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        if st.button("🔹 My Customers"):
+            st.session_state.my_customers = scrape_my_customers(
+                username=st.session_state.username, 
+                password=st.session_state.password, 
+                log_func=logger, 
+                proxy_config={
+                    "host": st.session_state.proxy_host,
+                    "port": st.session_state.proxy_port,
+                    "user": st.session_state.proxy_user,
+                    "pass": st.session_state.proxy_pass
+                },
+                headless=st.session_state.headless
+            )
+
+        if st.button("🔹 New Customers"):
+            st.session_state.new_customers = scrape_new_customers(
+                username=st.session_state.username, 
+                password=st.session_state.password, 
+                log_func=logger, 
+                proxy_config={
+                    "host": st.session_state.proxy_host,
+                    "port": st.session_state.proxy_port,
+                    "user": st.session_state.proxy_user,
+                    "pass": st.session_state.proxy_pass
+                },
+                headless=st.session_state.headless
+            )
+
+        if st.button("🔹 Discount Tracker"):
+            st.session_state.pcs_tracker = scrape_pcs_tracker(
+                username=st.session_state.username, 
+                password=st.session_state.password, 
+                log_func=logger, 
+                proxy_config={
+                    "host": st.session_state.proxy_host,
+                    "port": st.session_state.proxy_port,
+                    "user": st.session_state.proxy_user,
+                    "pass": st.session_state.proxy_pass
+                },
+                headless=st.session_state.headless
+            )
+
+    with col2:
+        st.button(
+            "🔹 Preferred Orders",
+            on_click=lambda: st.session_state.update({
+                "preferred_orders": scrape_preferred_orders(
+                    st.session_state.my_customers,
+                    st.session_state.new_customers,
                     username=st.session_state.username, 
-                    password=st.session_state.password, 
-                    log_func=make_step_logger(), 
+                    password=st.session_state.password,
+                    log_func=logger, 
                     proxy_config={
                         "host": st.session_state.proxy_host,
                         "port": st.session_state.proxy_port,
@@ -93,12 +141,18 @@ with run_steps_container:
                     },
                     headless=st.session_state.headless
                 )
+            })
+        )
 
-            if st.button("🔹 New Customers"):
-                st.session_state.new_customers = scrape_new_customers(
+        st.button(
+            "🔹 Retail Orders",
+            on_click=lambda: st.session_state.update({
+                "retail_orders": scrape_retail_orders(
+                    st.session_state.my_customers,
+                    st.session_state.new_customers,
                     username=st.session_state.username, 
                     password=st.session_state.password, 
-                    log_func=make_step_logger(), 
+                    log_func=logger, 
                     proxy_config={
                         "host": st.session_state.proxy_host,
                         "port": st.session_state.proxy_port,
@@ -107,12 +161,18 @@ with run_steps_container:
                     },
                     headless=st.session_state.headless
                 )
+            })
+        )
 
-            if st.button("🔹 Discount Tracker"):
-                st.session_state.pcs_tracker = scrape_pcs_tracker(
+        st.button(
+            "🔹 Order Details",
+            on_click=lambda: st.session_state.update({
+                "order_details": scrape_order_details(
+                    st.session_state.preferred_orders,
+                    st.session_state.retail_orders,
                     username=st.session_state.username, 
                     password=st.session_state.password, 
-                    log_func=make_step_logger(), 
+                    log_func=logger, 
                     proxy_config={
                         "host": st.session_state.proxy_host,
                         "port": st.session_state.proxy_port,
@@ -121,73 +181,14 @@ with run_steps_container:
                     },
                     headless=st.session_state.headless
                 )
+            })
+        )
 
-        with col2:
-            st.button(
-                "🔹 Preferred Orders",
-                on_click=lambda: st.session_state.update({
-                    "preferred_orders": scrape_preferred_orders(
-                        st.session_state.my_customers,
-                        st.session_state.new_customers,
-                        username=st.session_state.username, 
-                        password=st.session_state.password,
-                        log_func=make_step_logger(), 
-                        proxy_config={
-                            "host": st.session_state.proxy_host,
-                            "port": st.session_state.proxy_port,
-                            "user": st.session_state.proxy_user,
-                            "pass": st.session_state.proxy_pass
-                        },
-                        headless=st.session_state.headless
-                    )
-                })
-            )
-
-            st.button(
-                "🔹 Retail Orders",
-                on_click=lambda: st.session_state.update({
-                    "retail_orders": scrape_retail_orders(
-                        st.session_state.my_customers,
-                        st.session_state.new_customers,
-                        username=st.session_state.username, 
-                        password=st.session_state.password, 
-                        log_func=make_step_logger(), 
-                        proxy_config={
-                            "host": st.session_state.proxy_host,
-                            "port": st.session_state.proxy_port,
-                            "user": st.session_state.proxy_user,
-                            "pass": st.session_state.proxy_pass
-                        },
-                        headless=st.session_state.headless
-                    )
-                })
-            )
-
-            st.button(
-                "🔹 Order Details",
-                on_click=lambda: st.session_state.update({
-                    "order_details": scrape_order_details(
-                        st.session_state.preferred_orders,
-                        st.session_state.retail_orders,
-                        username=st.session_state.username, 
-                        password=st.session_state.password, 
-                        log_func=make_step_logger(), 
-                        proxy_config={
-                            "host": st.session_state.proxy_host,
-                            "port": st.session_state.proxy_port,
-                            "user": st.session_state.proxy_user,
-                            "pass": st.session_state.proxy_pass
-                        },
-                        headless=st.session_state.headless
-                    )
-                })
-            )
-
-        with col3:
-            st.button(
-                "🔹 Build Customer Profiles",
-                on_click=lambda: _build_profiles_and_prompt_download()
-            )
+    with col3:
+        st.button(
+            "🔹 Build Customer Profiles",
+            on_click=lambda: _build_profiles_and_prompt_download(logger)
+        )
 
 st.divider()
 
@@ -201,11 +202,11 @@ if st.session_state.get("is_running"):
     try:
         # Step 1
         st.subheader("Step 1: My Customers")
-        logger = make_step_logger()
+        logger1 = make_step_logger()
         my_customers = scrape_my_customers(
             username=st.session_state.username, 
             password=st.session_state.password, 
-            log_func=logger, 
+            log_func=logger1, 
             proxy_config={
                 "host": st.session_state.proxy_host,
                 "port": st.session_state.proxy_port,
@@ -218,10 +219,11 @@ if st.session_state.get("is_running"):
 
         # Step 2
         st.subheader("Step 2: New Customers")
+        logger2 = make_step_logger()
         new_customers = scrape_new_customers(
             username=st.session_state.username, 
             password=st.session_state.password, 
-            log_func=logger, 
+            log_func=logger2, 
             proxy_config={
                 "host": st.session_state.proxy_host,
                 "port": st.session_state.proxy_port,
@@ -234,10 +236,11 @@ if st.session_state.get("is_running"):
 
         # Step 3
         st.subheader("Step 3: Discount Tracker")
+        logger3 = make_step_logger()
         pcs_tracker = scrape_pcs_tracker(
             username=st.session_state.username, 
             password=st.session_state.password, 
-            log_func=logger, 
+            log_func=logger3, 
             proxy_config={
                 "host": st.session_state.proxy_host,
                 "port": st.session_state.proxy_port,
@@ -250,11 +253,12 @@ if st.session_state.get("is_running"):
 
         # Step 4
         st.subheader("Step 4: Preferred Orders")
+        logger4 = make_step_logger()
         preferred_orders = scrape_preferred_orders(
             my_customers, new_customers, 
             username=st.session_state.username, 
             password=st.session_state.password, 
-            log_func=logger, 
+            log_func=logger4, 
             proxy_config={
                 "host": st.session_state.proxy_host,
                 "port": st.session_state.proxy_port,
@@ -267,12 +271,13 @@ if st.session_state.get("is_running"):
 
         # Step 5
         st.subheader("Step 5: Retail Orders")
+        logger5 = make_step_logger()
         retail_orders = scrape_retail_orders(
             my_customers, 
             new_customers, 
             username=st.session_state.username, 
             password=st.session_state.password, 
-            log_func=logger, 
+            log_func=logger5, 
             proxy_config={
                 "host": st.session_state.proxy_host,
                 "port": st.session_state.proxy_port,
@@ -285,12 +290,13 @@ if st.session_state.get("is_running"):
 
         # Step 6
         st.subheader("Step 6: Order Details")
+        logger6 = make_step_logger()
         scrape_order_details(
             preferred_orders, 
             retail_orders, 
             username=st.session_state.username, 
             password=st.session_state.password, 
-            log_func=logger, 
+            log_func=logger6, 
             proxy_config={
                 "host": st.session_state.proxy_host,
                 "port": st.session_state.proxy_port,
@@ -303,6 +309,7 @@ if st.session_state.get("is_running"):
 
         # Step 7
         st.subheader("Step 7: Build Customer Tracker")
+        logger7 = make_step_logger()
         generate_profile_and_tracker(
             my_customers, 
             new_customers, 
