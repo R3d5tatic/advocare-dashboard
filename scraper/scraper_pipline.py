@@ -1,99 +1,164 @@
-import argparse
-import os
 import pandas as pd
 
-from dotenv import load_dotenv
-from utils.reports_tools import ( 
-    navigate_to_section, 
-    navigate_to_reports, 
-    switch_to_reports_tab, 
-    scrape_section 
+from pathlib import Path
+from scraper.utils.generic_tools import login_to_advocare
+from scraper.utils.reports_tools import (
+    navigate_to_reports, switch_to_reports_tab, navigate_to_section, scrape_section
 )
-from utils.orders_tools import (
-    navigate_to_orders, 
-    get_latest_customers, 
-    scrape_customer_orders,
-    scrape_order_details,
-    filter_unprocessed_orders,
+from scraper.utils.orders_tools import (
+    navigate_to_orders, get_latest_customers, scrape_customer_orders,
+    scrape_order_details as detail_scraper, filter_unprocessed_orders
 )
-from utils.generic_tools import login_to_advocare, get_latest_file
-from utils.metrics_builder import build_customer_tracker
+from scraper.utils.metrics_builder import build_customer_profiles, update_persistent_tracker
 
-# Load environment variables
-load_dotenv()
-USERNAME = os.getenv("ADVOCARE_USERNAME")
-PASSWORD = os.getenv("ADVOCARE_PASSWORD")
+def scrape_my_customers(username, password, proxy_config, debug=False, log_func=print, headless=False):
+    log_func("🔐 Logging in for My Customers...")
+    driver = login_to_advocare(username, password, proxy_config, headless=headless)
+    log_func("✅ Login successful.")
+    navigate_to_reports(driver)
+    log_func("📄 Navigated to reports.")
+    switch_to_reports_tab(driver)
+    log_func("🪟 Switched to reports tab.")
+    navigate_to_section(driver, "customers")
+    log_func("📂 Navigated to 'My Customers' section.")
+    scrape_section(driver, "customers", debug=debug)
+    log_func("📊 Scraping completed.")
+    driver.quit()
+    log_func("✅ My Customers scraped and browser closed.")
 
-def scrape_advocare_menu(username, password, menu, debug=False):
-    driver = login_to_advocare(username, password)
-    if not driver:
-        return
-    
-    match menu:
-        case 'reports':
-            section = input("Enter the section to scrape (customers/new_customers/pcs_tracker): ")
-            navigate_to_reports(driver)
-            switch_to_reports_tab(driver)
-            navigate_to_section(driver, section)
-            scrape_section(driver, section, debug=debug)
+def scrape_new_customers(username, password, proxy_config, debug=False, log_func=print, headless=False):
+    log_func("🔐 Logging in for New Customers...")
+    driver = login_to_advocare(username, password, proxy_config, headless=headless)
+    log_func("✅ Login successful.")
+    navigate_to_reports(driver)
+    log_func("📄 Navigated to reports.")
+    switch_to_reports_tab(driver)
+    log_func("🪟 Switched to reports tab.")
+    navigate_to_section(driver, "new_customers")
+    log_func("📂 Navigated to 'New Customers' section.")
+    scrape_section(driver, "new_customers", debug=debug)
+    log_func("📊 Scraping completed.")
+    driver.quit()
+    log_func("✅ New Customers scraped and browser closed.")
 
-        case 'orders':
-            sub_menu = input("Enter the orders sub-menu (my_orders/preferred_orders/retail_orders): ")
-            latest_file = get_latest_file("metrics/customers", "advocare_customers")
-            customer_names = get_latest_customers(latest_file)
-            if not customer_names:
-                print("❌ No customer names found.")
-                return
-            navigate_to_orders(driver, sub_menu)
-            scrape_customer_orders(driver, sub_menu, customer_names, debug=debug)
+def scrape_pcs_tracker(username, password, proxy_config, debug=False, log_func=print, headless=False):
+    log_func("🔐 Logging in for Discount Tracker...")
+    driver = login_to_advocare(username, password, proxy_config, headless=headless)
+    log_func("✅ Login successful.")
+    navigate_to_reports(driver)
+    log_func("📄 Navigated to reports.")
+    switch_to_reports_tab(driver)
+    log_func("🪟 Switched to reports tab.")
+    navigate_to_section(driver, "pcs_tracker")
+    log_func("📂 Navigated to 'PCS Tracker' section.")
+    scrape_section(driver, "pcs_tracker", debug=debug)
+    log_func("📊 Scraping completed.")
+    driver.quit()
+    log_func("✅ Discount Tracker scraped and browser closed.")
 
-        case 'order-details':
-            print("📦 Extracting order detail product info")
-            choice = input("Scrape from (preferred/retail)? ").strip().lower()
-            if choice not in ["preferred", "retail"]:
-                print("❌ Invalid choice. Use 'preferred' or 'retail'.")
-                return
+def scrape_preferred_orders(my_customers_file, new_customers_file, username, password, proxy_config, debug=False, log_func=print, headless=False):
+    log_func("🔐 Logging in for Preferred Orders...")
+    driver = login_to_advocare(username, password, proxy_config, headless=headless)
+    log_func("✅ Login successful.")
 
-            latest_file = get_latest_file("data/metrics/orders", f"advocare_{choice}_orders")
-            if not latest_file:
-                return
+    customer_names = []
 
-            df = pd.read_csv(latest_file)
-
-            if "Order Number" not in df.columns:
-                print("❌ 'Order Number' column missing from file.")
-                return
-
-            order_ids = df["Order Number"].dropna().unique().tolist()
-
-            # Filter out already scraped
-            order_ids = filter_unprocessed_orders(order_ids)
-
-            print(f"🔍 Found {len(order_ids)} orders to scrape.")
-            scrape_order_details(order_ids, driver, debug=debug)
-        case _:
-            print("Unknown menu option")
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="AdvoCare Data Scraper")
-    parser.add_argument("--menu", type=str, choices=["reports", "orders", "order-details"], help="Specify the menu to scrape: reports, orders, or order-details")
-    parser.add_argument("--debug", action="store_true", help="Enable debug mode (limited scraping for testing)")
-    parser.add_argument("--build", action="store_true", help="Build customer_tracker.csv")
-    parser.add_argument("--out", type=str, default="data/metrics/customer_profiles.csv", help="Output path for CRM profile")
-    args = parser.parse_args()
-
-    if args.build:
-        build_customer_tracker(
-            customers_file=get_latest_file("data/metrics/customers", "advocare_customers"),
-            new_customers_file=get_latest_file("data/metrics/new_customers", "advocare_new_customers"),
-            preferred_orders_file=get_latest_file("data/metrics/orders", "advocare_preferred_orders"),
-            retail_orders_file=get_latest_file("data/metrics/orders", "advocare_retail_orders"),
-            order_details_file=get_latest_file("data/metrics/order_details", "order_details"),
-            discount_file="data/metrics/pcs_tracker/advocare_pcs_discount_tracker.csv",
-            month_str="05_2025"
-        )
+    if my_customers_file and Path(my_customers_file).exists():
+        customer_names += get_latest_customers(my_customers_file)
+        log_func(f"📂 Loaded {my_customers_file}")
     else:
-        if not USERNAME or not PASSWORD:
-            print("❌ Missing ADVOCARE_USERNAME or ADVOCARE_PASSWORD in .env.")
-        else:
-            scrape_advocare_menu(USERNAME, PASSWORD, args.menu, debug=args.debug)
+        log_func("⚠️ My Customers file missing or empty — skipping.")
+
+    if new_customers_file and Path(new_customers_file).exists():
+        customer_names += get_latest_customers(new_customers_file)
+        log_func(f"📂 Loaded {new_customers_file}")
+    else:
+        log_func("⚠️ New Customers file missing or empty — skipping.")
+
+    if not customer_names:
+        log_func("❌ No customer names found to scrape orders. Aborting.")
+        driver.quit()
+        return None
+
+    log_func(f"👥 Total customer names to search: {len(customer_names)}")
+    navigate_to_orders(driver, "preferred_orders")
+    log_func("📦 Navigated to 'Preferred Orders' section.")
+    scrape_customer_orders(driver, "preferred_orders", customer_names, debug=debug)
+    log_func("📊 Scraping completed.")
+    driver.quit()
+    log_func("✅ Preferred Orders scraped and browser closed.")
+
+def scrape_retail_orders(my_customers_file, new_customers_file, username, password, proxy_config, debug=False, log_func=print, headless=False):
+    log_func("🔐 Logging in for Retail Orders...")
+    driver = login_to_advocare(username, password, proxy_config, headless=headless)
+    log_func("✅ Login successful.")
+
+    customer_names = []
+
+    if my_customers_file and Path(my_customers_file).exists():
+        customer_names += get_latest_customers(my_customers_file)
+        log_func(f"📂 Loaded {my_customers_file}")
+    else:
+        log_func("⚠️ My Customers file missing or empty — skipping.")
+
+    if new_customers_file and Path(new_customers_file).exists():
+        customer_names += get_latest_customers(new_customers_file)
+        log_func(f"📂 Loaded {new_customers_file}")
+    else:
+        log_func("⚠️ New Customers file missing or empty — skipping.")
+
+    if not customer_names:
+        log_func("❌ No customer names found to scrape orders. Aborting.")
+        driver.quit()
+        return None
+
+    log_func(f"👥 Total customer names to search: {len(customer_names)}")
+    navigate_to_orders(driver, "retail_orders")
+    log_func("📦 Navigated to 'Retail Orders' section.")
+    scrape_customer_orders(driver, "retail_orders", customer_names, debug=debug)
+    log_func("📊 Scraping completed.")
+    driver.quit()
+    log_func("✅ Retail Orders scraped and browser closed.")
+
+def scrape_order_details(preferred_orders_file, retail_orders_file, username, password, proxy_config, debug=False, log_func=print, headless=False):
+    log_func("📦 Preparing to scrape Order Details...")
+    df_pref = pd.read_csv(preferred_orders_file)
+    df_retail = pd.read_csv(retail_orders_file)
+
+    order_ids = []
+    if "Order Number" in df_pref:
+        order_ids += df_pref["Order Number"].dropna().astype(str).tolist()
+    if "Order Number" in df_retail:
+        order_ids += df_retail["Order Number"].dropna().astype(str).tolist()
+
+    log_func(f"🧹 Filtering {len(order_ids)} order IDs...")
+    order_ids = filter_unprocessed_orders(order_ids)
+    log_func(f"🔍 {len(order_ids)} order IDs remaining to scrape.")
+
+    driver = login_to_advocare(username, password, proxy_config, headless=headless)
+    log_func("✅ Login successful. Starting detail scrape...")
+    detail_scraper(order_ids, driver, debug=debug)
+    log_func("📊 Order detail scraping completed.")
+    driver.quit()
+    log_func("✅ Order Details scraped and browser closed.")
+
+def generate_profile_and_tracker(
+    my_customers, new_customers, preferred_orders, 
+    retail_orders, order_details, discount_file,
+    log_func=print
+):
+    log_func("📊 Building customer profiles and updating segmentation log...")
+    month_str = pd.Timestamp.now().strftime("%m_%Y")
+
+    profile_df = build_customer_profiles(
+        my_customers,
+        new_customers,
+        preferred_orders,
+        retail_orders,
+        order_details,
+        discount_file,
+        month_str
+    )
+
+    update_persistent_tracker(profile_df, month_str)
+    log_func("✅ Customer profiles pipeline complete.")

@@ -1,15 +1,17 @@
 import os
 import time
 import pandas as pd
+import random
 
 from tqdm import tqdm
 from datetime import datetime
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
+from selenium.common.exceptions import TimeoutException
 
-from utils.generic_tools import close_popups
+from .generic_tools import close_popups
+from .stealth_tools import random_human_delay
 
 ORDERS = {
     "my_orders": "/orders",
@@ -40,12 +42,12 @@ def navigate_to_orders(driver, sub_menu):
     Navigates to Orders section and allows searching for specific customer.
     """
     
-    time.sleep(1)
+    random_human_delay()
     close_popups(driver)
 
     print(f"✅ Navigating to {sub_menu} page...")
     driver.get(f"https://advocare.com{ORDERS[sub_menu]}")
-    time.sleep(3)
+    time.sleep(random.uniform(2, 3.5))  # randomized wait to simulate page load
 
 def search_customer_orders(driver, customer_name):
     """
@@ -62,14 +64,15 @@ def search_customer_orders(driver, customer_name):
         search_button = search_form.find_element(By.CSS_SELECTOR, "button.history_search-submit")
 
         search_input.clear()
+        random_human_delay(0.1, 0.3)
         search_input.send_keys(customer_name)
+        random_human_delay(0.2, 0.4)
         search_button.click()
+        random_human_delay(1.5, 2.5)
         print(f"✅ Submitted search for: {customer_name}")
     except Exception as e:
         print(f"❌ Search form error for {customer_name}: {e}")
         return False
-    
-    time.sleep(1.5)
 
     try:
         total_elem = driver.find_element(By.CSS_SELECTOR, "span.b-history_search-total")
@@ -81,9 +84,9 @@ def search_customer_orders(driver, customer_name):
 
     try:
         WebDriverWait(driver, 8).until(
-            EC.presence_of_element_located(
-                (By.XPATH, f"//div[contains(@class, 'b-account_info-body')]//span[contains(@class, 'm-customer')]")
-            )
+            EC.presence_of_element_located((
+                By.XPATH, "//div[contains(@class, 'b-account_info-body')]//span[contains(@class, 'm-customer')]"
+            ))
         )
         return True
     except TimeoutException:
@@ -183,7 +186,7 @@ def scrape_order_details(order_ids, driver, delay=1.5, debug=False):
         try:
             url = f"https://www.advocare.com/orderdetails/?orderID={order_id}"
             driver.get(url)
-            time.sleep(delay)
+            random_human_delay(delay, delay + 1)
 
             customer_type = "N/A"
             try:
@@ -289,6 +292,6 @@ def load_all_order_pages(driver):
                 EC.element_to_be_clickable((By.XPATH, "//a[contains(text(), 'Load')]"))
             )
             driver.execute_script("arguments[0].click();", load_more)
-            time.sleep(1.5)
+            random_human_delay(1.5, 2.5)
         except TimeoutException:
-            break  # No more load buttons
+            break
