@@ -1,0 +1,11 @@
+Subject: Quick Check-in: Any Questions?
+
+Hey {{first_name}},
+
+Hope you're doing well! I wanted to make sure you know I'm here to help with any questions or concerns you might have about your health journey.
+
+Is there anything specific you'd like to discuss? I'm here to support you whenever you're ready.
+
+Best regards,
+{{your_name}}
+{{your_contact_info}} 

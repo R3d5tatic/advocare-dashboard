@@ -1,0 +1,43 @@
+{
+    "campaign_name": "dormant_customer_reengagement",
+    "settings": {
+        "dormant_period_days": 60,
+        "follow_up_delay_days": 4,
+        "max_follow_ups": 2
+    },
+    "recommended_products": [
+        {
+            "id": "spark",
+            "name": "Spark Energy Drink",
+            "description": "A refreshing energy drink that provides mental focus and physical energy without the crash.",
+            "benefits": [
+                "Provides 21 vitamins, minerals and nutrients",
+                "Supports mental focus and physical energy",
+                "No artificial colors or flavors",
+                "Only 45 calories per serving"
+            ]
+        },
+        {
+            "id": "meal_replacement",
+            "name": "Meal Replacement Shake",
+            "description": "A delicious and nutritious meal replacement shake that helps you maintain a healthy lifestyle.",
+            "benefits": [
+                "24g of protein per serving",
+                "24 essential vitamins and minerals",
+                "Helps maintain lean muscle mass",
+                "Supports healthy weight management"
+            ]
+        },
+        {
+            "id": "thermoplus",
+            "name": "ThermoPlus",
+            "description": "A powerful thermogenic supplement designed to support your metabolism and energy levels.",
+            "benefits": [
+                "Supports healthy metabolism",
+                "Helps maintain energy levels",
+                "Contains natural thermogenic ingredients",
+                "Supports weight management goals"
+            ]
+        }
+    ]
+} 

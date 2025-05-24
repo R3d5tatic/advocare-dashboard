@@ -1,0 +1,11 @@
+Subject: Quick Check-in: How's It Going?
+
+Hey {{first_name}},
+
+Just checking in to see how you're enjoying your Advocare products. Have you had a chance to try them yet? I'd love to hear your thoughts and answer any questions you might have.
+
+Let me know if you need any help or have any concerns!
+
+Best regards,
+{{your_name}}
+{{your_contact_info}} 

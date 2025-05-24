@@ -1,0 +1,11 @@
+Subject: Quick Check-in: How Are You?
+
+Hey {{first_name}},
+
+Just wanted to check in and see how you're doing. Have you been able to maintain your health routine? I'd love to hear about your experience and if there's anything I can help with.
+
+Let me know if you have any questions or need any support!
+
+Best regards,
+{{your_name}}
+{{your_contact_info}} 
