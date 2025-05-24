@@ -44,7 +44,6 @@ def build_customer_profiles(
 
     # === Load Inputs ===
     customers_df = pd.read_csv(customers_file)
-    print(discount_file)
     discount_df = pd.read_csv(discount_file)
     preferred_df = pd.read_csv(preferred_orders_file)
     retail_df = pd.read_csv(retail_orders_file)
