@@ -15,3 +15,20 @@ wheels/
 
 # logs
 *logs
+
+# Social media automation temporary files
+social_media_automation/data/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.jpg
+*.jpeg
+*.png
+*.gif
+*_temp_*
+*_processed_*
+*_thumb_*
+
+
+.plandex-v2

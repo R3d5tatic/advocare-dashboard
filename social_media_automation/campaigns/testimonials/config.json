@@ -1,0 +1,129 @@
+{
+  "campaign_type": "testimonials",
+  "version": "1.0.0",
+  "description": "Campaign for sharing authentic customer success stories and testimonials",
+  "settings": {
+    "content_style": "authentic_inspiring",
+    "target_audience": "potential_customers_and_distributors",
+    "primary_goal": "social_proof",
+    "secondary_goal": "trust_building"
+  },
+  "video_requirements": {
+    "min_duration": 20,
+    "max_duration": 90,
+    "preferred_duration": 45,
+    "aspect_ratios": ["16:9", "9:16", "1:1"],
+    "quality": "high",
+    "include_branding": true,
+    "authentic_feel": true
+  },
+  "content_guidelines": {
+    "key_messages": [
+      "Real results from real people",
+      "Life-changing transformations",
+      "Trusted by families nationwide",
+      "Success stories that inspire"
+    ],
+    "required_elements": [
+      "customer_story",
+      "specific_results",
+      "emotional_impact",
+      "call_to_action"
+    ],
+    "tone": "authentic_inspiring",
+    "avoid_topics": [
+      "exaggerated_claims",
+      "medical_diagnoses",
+      "guaranteed_results",
+      "before_after_medical_claims"
+    ]
+  },
+  "platform_customization": {
+    "twitter": {
+      "hashtags": ["#AdvoCare", "#Success", "#Testimonial", "#RealResults"],
+      "caption_style": "impactful_brief",
+      "video_length": 30,
+      "focus": "key_transformation"
+    },
+    "facebook": {
+      "hashtags": ["#AdvoCare", "#SuccessStory", "#Testimonial", "#Community"],
+      "caption_style": "story_driven",
+      "video_length": 60,
+      "focus": "detailed_journey"
+    },
+    "instagram": {
+      "hashtags": ["#AdvoCare", "#Transformation", "#SuccessStory", "#Inspiration", "#Community"],
+      "caption_style": "emotional_connection",
+      "video_length": 45,
+      "focus": "visual_transformation"
+    },
+    "youtube": {
+      "hashtags": ["#AdvoCare", "#Testimonial", "#SuccessStory", "#Transformation"],
+      "caption_style": "comprehensive_story",
+      "video_length": 90,
+      "focus": "complete_journey"
+    }
+  },
+  "testimonial_types": {
+    "weight_management": {
+      "focus_areas": ["healthy_lifestyle", "energy_increase", "confidence_boost"],
+      "avoid": ["specific_weight_numbers", "medical_claims", "diet_promises"]
+    },
+    "energy_performance": {
+      "focus_areas": ["daily_energy", "workout_performance", "mental_clarity"],
+      "avoid": ["medical_claims", "drug_comparisons", "unrealistic_expectations"]
+    },
+    "business_success": {
+      "focus_areas": ["financial_freedom", "personal_growth", "community_building"],
+      "avoid": ["income_guarantees", "get_rich_quick", "unrealistic_timelines"]
+    },
+    "family_wellness": {
+      "focus_areas": ["family_health", "lifestyle_improvement", "peace_of_mind"],
+      "avoid": ["medical_claims", "child_specific_claims", "safety_guarantees"]
+    }
+  },
+  "ai_prompts": {
+    "video_generation": {
+      "style_keywords": ["authentic", "warm", "genuine", "inspiring"],
+      "visual_elements": ["real_people", "lifestyle_moments", "emotional_connection"],
+      "color_palette": ["warm_tones", "natural_lighting", "AdvoCare_blue_accents"]
+    },
+    "caption_generation": {
+      "focus_areas": ["personal_transformation", "emotional_impact", "community_connection"],
+      "call_to_action_types": ["share_your_story", "start_your_journey", "learn_more"],
+      "emotional_tone": ["inspiring", "authentic", "hopeful", "encouraging"]
+    }
+  },
+  "compliance": {
+    "required_disclaimers": [
+      "Individual results may vary",
+      "Results not typical"
+    ],
+    "avoid_claims": [
+      "Guaranteed results",
+      "Medical benefits",
+      "Specific weight loss amounts",
+      "Income guarantees"
+    ],
+    "approval_required": true,
+    "legal_review": true
+  },
+  "scheduling": {
+    "optimal_times": {
+      "twitter": ["08:00", "12:00", "18:00"],
+      "facebook": ["09:00", "15:00", "20:00"],
+      "instagram": ["10:00", "14:00", "19:00"],
+      "youtube": ["16:00", "19:00"]
+    },
+    "frequency": {
+      "daily_max": 1,
+      "weekly_max": 5,
+      "monthly_max": 20
+    },
+    "spacing": {
+      "min_hours_between_posts": 8,
+      "avoid_duplicate_platforms": true,
+      "testimonial_rotation": true
+    }
+  }
+}
