@@ -9,7 +9,7 @@ from scraper.utils.orders_tools import (
     navigate_to_orders, get_latest_customers, scrape_customer_orders,
     scrape_order_details as detail_scraper, filter_unprocessed_orders
 )
-from scraper.utils.metrics_builder import build_customer_profiles, update_persistent_tracker
+from scraper.utils.metrics_builder import build_customer_profiles
 
 def scrape_my_customers(username, password, proxy_config, debug=False, log_func=print, headless=False):
     log_func("🔐 Logging in for My Customers...")
@@ -150,7 +150,7 @@ def generate_profile_and_tracker(
     log_func("📊 Building customer profiles and updating segmentation log...")
     month_str = pd.Timestamp.now().strftime("%m_%Y")
 
-    profile_df = build_customer_profiles(
+    build_customer_profiles(
         my_customers,
         new_customers,
         preferred_orders,
@@ -160,5 +160,5 @@ def generate_profile_and_tracker(
         month_str
     )
 
-    update_persistent_tracker(profile_df, month_str)
+    #update_persistent_tracker(profile_df, month_str)
     log_func("✅ Customer profiles pipeline complete.")

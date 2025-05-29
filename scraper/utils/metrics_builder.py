@@ -34,7 +34,7 @@ def build_customer_profiles(
     order_details_file,
     discount_file,
     month_str,
-    output_dir="data/metrics/historical_data"
+    output_dir="data/historical_data"
 ):
     print("🛠️ Building customer tracker...")
 
@@ -64,6 +64,7 @@ def build_customer_profiles(
     # === Normalize & Merge ===
     customers_df["fullName_upper"] = customers_df["fullName"].apply(to_first_last)
     customers_df["distributorNumber"] = customers_df["distributorNumber"].astype(str).str.strip()
+    customers_df["lastOrderDate"] = pd.to_datetime(customers_df["lastOrderDate"], errors="coerce")
     discount_df["customerNumber"] = discount_df["customerNumber"].astype(str).str.strip()
 
     discount_cols = [
@@ -123,61 +124,45 @@ def build_customer_profiles(
 
     profile_df["segment"] = profile_df.apply(lambda row: classify_segment(row, merged_orders["orderID"].tolist()), axis=1)
     profile_df["buyer_type"] = profile_df.apply(get_buyer_type, axis=1)
-
-    # === First Seen Month Logic (Safe) ===
-    if not new_customers_df.empty and "emailAddress" in new_customers_df.columns:
-        new_customers_df["emailAddress"] = new_customers_df["emailAddress"].astype(str).str.lower().str.strip()
-        first_seen_map = new_customers_df.groupby("emailAddress")["Month"].min().to_dict()
-        profile_df["first_seen_month"] = profile_df["emailAddress"].astype(str).str.lower().str.strip().map(first_seen_map)
-        profile_df["guest_to_pc"] = profile_df.apply(
-            lambda row: "Yes" if row["first_seen_month"] and "guest" in str(row.get("customerType", "")).lower() and "PC@" in str(row.get("status.value", "")) else "No",
-            axis=1
-        )
-    else:
-        profile_df["first_seen_month"] = None
-        profile_df["guest_to_pc"] = "No"
-
-    if "status.value" not in profile_df.columns:
-        profile_df["status.value"] = None
-
+    
     customer_profiles = profile_df[[
-        "fullName", "emailAddress", "first_seen_month", "guest_to_pc", "customerType",
-        "status.value", "total_orders", "top_product", "segment", "buyer_type",
+        "fullName", "emailAddress", "customerType", "lastOrderDate",
+        "total_orders", "top_product", "segment", "buyer_type",
         "amountToNextDiscountLevel", "currentPurchasePeriodVolume", "nextDiscountLevel"
     ]]
     customer_profiles.to_csv(output_file, index=False)
     print(f"✅ Saved customer profile CSV to: {output_file}")
 
-    return profile_df
+    #return profile_df
 
-def update_persistent_tracker(profile_df, month_str, tracker_path="data/metrics/persistent_tracker.csv"):
-    tracker_snapshot = profile_df[[
-        "emailAddress", "first_seen_month", "segment", "buyer_type",
-        "amountToNextDiscountLevel", "currentPurchasePeriodVolume", "nextDiscountLevel"
-    ]].copy()
-    tracker_snapshot["Month"] = month_str
+# def update_persistent_tracker(profile_df, month_str, tracker_path="data/metrics/persistent_tracker.csv"):
+#     tracker_snapshot = profile_df[[
+#         "emailAddress", "first_seen_month", "segment", "buyer_type",
+#         "amountToNextDiscountLevel", "currentPurchasePeriodVolume", "nextDiscountLevel"
+#     ]].copy()
+#     tracker_snapshot["Month"] = month_str
 
-    if os.path.exists(tracker_path):
-        existing = pd.read_csv(tracker_path)
-        last_seen = (
-            existing[existing["Month"] != month_str]
-            .sort_values("Month")
-            .drop_duplicates("emailAddress", keep="last")[["emailAddress", "segment"]]
-        )
-        tracker_snapshot = tracker_snapshot.merge(
-            last_seen, on="emailAddress", how="left", suffixes=("", "_prev")
-        )
-        tracker_snapshot["segment_change"] = tracker_snapshot.apply(
-            lambda row: f"{row['segment_prev']} → {row['segment']}"
-            if pd.notna(row["segment_prev"]) and row["segment_prev"] != row["segment"]
-            else "No Change",
-            axis=1,
-        )
-        updated_log = pd.concat([existing, tracker_snapshot], ignore_index=True)
-    else:
-        tracker_snapshot["segment_prev"] = None
-        tracker_snapshot["segment_change"] = "N/A"
-        updated_log = tracker_snapshot
+#     if os.path.exists(tracker_path):
+#         existing = pd.read_csv(tracker_path)
+#         last_seen = (
+#             existing[existing["Month"] != month_str]
+#             .sort_values("Month")
+#             .drop_duplicates("emailAddress", keep="last")[["emailAddress", "segment"]]
+#         )
+#         tracker_snapshot = tracker_snapshot.merge(
+#             last_seen, on="emailAddress", how="left", suffixes=("", "_prev")
+#         )
+#         tracker_snapshot["segment_change"] = tracker_snapshot.apply(
+#             lambda row: f"{row['segment_prev']} → {row['segment']}"
+#             if pd.notna(row["segment_prev"]) and row["segment_prev"] != row["segment"]
+#             else "No Change",
+#             axis=1,
+#         )
+#         updated_log = pd.concat([existing, tracker_snapshot], ignore_index=True)
+#     else:
+#         tracker_snapshot["segment_prev"] = None
+#         tracker_snapshot["segment_change"] = "N/A"
+#         updated_log = tracker_snapshot
 
-    updated_log.to_csv(tracker_path, index=False)
-    print(f"✅ Persistent tracker updated: {tracker_path}")
+#     updated_log.to_csv(tracker_path, index=False)
+#     print(f"✅ Persistent tracker updated: {tracker_path}")
