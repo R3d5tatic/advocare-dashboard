@@ -103,7 +103,7 @@ def scrape_customer_orders(driver, sub_menu, customer_names, debug=False):
         customer_names = customer_names[:3]
 
     month_year = pd.Timestamp.now().strftime("%m_%Y")
-    output_file = f"data/metrics/orders/advocare_{sub_menu}_{month_year}.csv"
+    output_file = f"data/orders/advocare_{sub_menu}_{month_year}.csv"
     customer_names = filter_unprocessed_customers(customer_names, output_file)
 
     print(f"🔍 Scraping orders for {len(customer_names)} customers...")
@@ -173,7 +173,7 @@ def scrape_order_details(order_ids, driver, delay=1.5, debug=False):
     """
 
     scrape_month = datetime.now().strftime("%m_%Y")  # e.g., "05_2025"
-    ORDER_DETAILS_CSV = f"data/metrics/order_details/order_details_{scrape_month}.csv"
+    ORDER_DETAILS_CSV = f"data/order_details/order_details_{scrape_month}.csv"
     os.makedirs(os.path.dirname(ORDER_DETAILS_CSV), exist_ok=True)
 
     if debug:
@@ -246,7 +246,7 @@ def scrape_order_details(order_ids, driver, delay=1.5, debug=False):
     else:
         print("⚠️ No order details were written.")
 
-def filter_unprocessed_orders(order_ids, output_csv="data/metrics/order_details/order_details.csv"):
+def filter_unprocessed_orders(order_ids, output_csv="data/order_details/order_details.csv"):
     """
     Filters out order IDs that already exist in the order_details CSV.
     """

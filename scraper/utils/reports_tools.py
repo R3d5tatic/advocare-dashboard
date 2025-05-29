@@ -106,7 +106,7 @@ def scrape_section(driver, section, debug):
         print(f"Unsupported section: {section}")
         return
 
-    section_dir = os.path.join("data/metrics", section)
+    section_dir = os.path.join("data", section)
     os.makedirs(section_dir, exist_ok=True)
 
     if section == "pcs_tracker":

@@ -38,18 +38,30 @@ def build_customer_profiles(
 ):
     print("🛠️ Building customer tracker...")
 
-    # === File Paths ===
+    # === Output Path Setup ===
     os.makedirs(output_dir, exist_ok=True)
     output_file = os.path.join(output_dir, f"customer_profiles_{month_str}.csv")
 
-    # === Load Inputs ===
+    # === Validate Required Files ===
+    required_files = {
+        "Customers": customers_file,
+        "Discount Tracker": discount_file,
+        "Preferred Orders": preferred_orders_file,
+        "Retail Orders": retail_orders_file,
+        "Order Details": order_details_file
+    }
+    for label, path in required_files.items():
+        if not path or not Path(path).exists():
+            raise FileNotFoundError(f"❌ {label} file is missing or invalid: {path}")
+
+    # === Load Required Inputs ===
     customers_df = pd.read_csv(customers_file)
     discount_df = pd.read_csv(discount_file)
     preferred_df = pd.read_csv(preferred_orders_file)
     retail_df = pd.read_csv(retail_orders_file)
     order_details_df = pd.read_csv(order_details_file)
 
-    # 🔒 Safe load for new_customers_file
+    # 🔒 Optional: Safe load for new_customers_file
     new_customers_df = pd.DataFrame()
     if new_customers_file and Path(new_customers_file).exists():
         try:
@@ -73,12 +85,6 @@ def build_customer_profiles(
         "currentPurchasePeriodVolume",
         "nextDiscountLevel",
     ]
-    if "status.value" in discount_df.columns:
-        discount_cols.append("status.value")
-    elif "status_value" in discount_df.columns:
-        discount_df.rename(columns={"status_value": "status.value"}, inplace=True)
-        discount_cols.append("status.value")
-
     customers_df = customers_df.merge(
         discount_df[discount_cols],
         left_on="distributorNumber",
@@ -124,7 +130,8 @@ def build_customer_profiles(
 
     profile_df["segment"] = profile_df.apply(lambda row: classify_segment(row, merged_orders["orderID"].tolist()), axis=1)
     profile_df["buyer_type"] = profile_df.apply(get_buyer_type, axis=1)
-    
+
+    # === Final Output Columns ===
     customer_profiles = profile_df[[
         "fullName", "emailAddress", "customerType", "lastOrderDate",
         "total_orders", "top_product", "segment", "buyer_type",
@@ -132,37 +139,3 @@ def build_customer_profiles(
     ]]
     customer_profiles.to_csv(output_file, index=False)
     print(f"✅ Saved customer profile CSV to: {output_file}")
-
-    #return profile_df
-
-# def update_persistent_tracker(profile_df, month_str, tracker_path="data/metrics/persistent_tracker.csv"):
-#     tracker_snapshot = profile_df[[
-#         "emailAddress", "first_seen_month", "segment", "buyer_type",
-#         "amountToNextDiscountLevel", "currentPurchasePeriodVolume", "nextDiscountLevel"
-#     ]].copy()
-#     tracker_snapshot["Month"] = month_str
-
-#     if os.path.exists(tracker_path):
-#         existing = pd.read_csv(tracker_path)
-#         last_seen = (
-#             existing[existing["Month"] != month_str]
-#             .sort_values("Month")
-#             .drop_duplicates("emailAddress", keep="last")[["emailAddress", "segment"]]
-#         )
-#         tracker_snapshot = tracker_snapshot.merge(
-#             last_seen, on="emailAddress", how="left", suffixes=("", "_prev")
-#         )
-#         tracker_snapshot["segment_change"] = tracker_snapshot.apply(
-#             lambda row: f"{row['segment_prev']} → {row['segment']}"
-#             if pd.notna(row["segment_prev"]) and row["segment_prev"] != row["segment"]
-#             else "No Change",
-#             axis=1,
-#         )
-#         updated_log = pd.concat([existing, tracker_snapshot], ignore_index=True)
-#     else:
-#         tracker_snapshot["segment_prev"] = None
-#         tracker_snapshot["segment_change"] = "N/A"
-#         updated_log = tracker_snapshot
-
-#     updated_log.to_csv(tracker_path, index=False)
-#     print(f"✅ Persistent tracker updated: {tracker_path}")

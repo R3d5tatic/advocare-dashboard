@@ -55,12 +55,12 @@ with st.expander("⚙️ Scraper Settings", expanded=False):
 
 # === Individual Steps ===
 with st.expander("🛠 Run Individual Steps", expanded=False):
-    st.session_state.my_customers = st.session_state.get("my_customers") or get_latest_metric_file("data/metrics/customers", "advocare_customers")
-    st.session_state.new_customers = st.session_state.get("new_customers") or get_latest_metric_file("data/metrics/new_customers", "advocare_new_customers")
-    st.session_state.preferred_orders = st.session_state.get("preferred_orders") or get_latest_metric_file("data/metrics/orders", "advocare_preferred_orders")
-    st.session_state.retail_orders = st.session_state.get("retail_orders") or get_latest_metric_file("data/metrics/orders", "advocare_retail_orders")
-    st.session_state.order_details = st.session_state.get("order_details") or get_latest_metric_file("data/metrics/order_details", "order_details")
-    st.session_state.pcs_tracker = st.session_state.get("pcs_tracker") or get_latest_metric_file("data/metrics/pcs_tracker", "advocare_pcs_discount_tracker")
+    st.session_state.my_customers = st.session_state.get("my_customers") or get_latest_metric_file("data/customers", "advocare_customers")
+    st.session_state.new_customers = st.session_state.get("new_customers") or get_latest_metric_file("data/new_customers", "advocare_new_customers")
+    st.session_state.preferred_orders = st.session_state.get("preferred_orders") or get_latest_metric_file("data/orders", "advocare_preferred_orders")
+    st.session_state.retail_orders = st.session_state.get("retail_orders") or get_latest_metric_file("data/orders", "advocare_retail_orders")
+    st.session_state.order_details = st.session_state.get("order_details") or get_latest_metric_file("data/order_details", "order_details")
+    st.session_state.pcs_tracker = st.session_state.get("pcs_tracker") or get_latest_metric_file("data/pcs_tracker", "advocare_pcs_discount_tracker")
 
     logger = make_step_logger()
 
