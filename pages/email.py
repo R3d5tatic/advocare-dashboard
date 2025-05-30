@@ -85,46 +85,160 @@ def preview_email(pipeline, campaign_name, customer_data):
 st.title("📧 Email Automation")
 
 # === Settings ===
-with st.expander("⚙️ Email Settings", expanded=False):
-    # Test/Production mode
-    test_mode = st.toggle(
-        "Test Mode", 
-        value=st.session_state.get("test_mode", True),
-        help="When enabled, emails will be sent to the test email address"
-    )
-    if test_mode != st.session_state.get("test_mode"):
-        logger.debug(f"Test mode changed to: {test_mode}")
-        st.session_state["test_mode"] = test_mode
+with st.expander("⚙️ Settings", expanded=False):
+    # Create tabs
+    email_tab, template_tab, config_tab = st.tabs(["📧 Email Settings", "📝 Templates", "⚙️ Configurations"])
     
-    # Email limit settings
-    email_limit = st.number_input(
-        "Email Limit per Campaign",
-        min_value=1,
-        max_value=50,
-        value=st.session_state.get("email_limit", 5),
-        help="Maximum number of emails to generate per campaign run"
-    )
-    if email_limit != st.session_state.get("email_limit"):
-        logger.debug(f"Email limit changed to: {email_limit}")
-        st.session_state["email_limit"] = email_limit
+    # Email Settings Tab
+    with email_tab:
+        # Test/Production mode
+        test_mode = st.toggle(
+            "Test Mode", 
+            value=st.session_state.get("test_mode", True),
+            help="When enabled, emails will be sent to the test email address"
+        )
+        if test_mode != st.session_state.get("test_mode"):
+            logger.debug(f"Test mode changed to: {test_mode}")
+            st.session_state["test_mode"] = test_mode
+        
+        # Email limit settings
+        email_limit = st.number_input(
+            "Email Limit per Campaign",
+            min_value=1,
+            max_value=50,
+            value=st.session_state.get("email_limit", 5),
+            help="Maximum number of emails to generate per campaign run"
+        )
+        if email_limit != st.session_state.get("email_limit"):
+            logger.debug(f"Email limit changed to: {email_limit}")
+            st.session_state["email_limit"] = email_limit
+        
+        # Campaign selection
+        selected_campaign = st.selectbox(
+            "Select Campaign",
+            ["All Campaigns", "New", "Dormant", "Level Up"],
+            index=st.session_state.get("selected_campaign_index", 0),
+            help="Choose a specific campaign or run all campaigns"
+        )
+        if selected_campaign != st.session_state.get("selected_campaign"):
+            logger.debug(f"Selected campaign changed to: {selected_campaign}")
+            st.session_state["selected_campaign"] = selected_campaign
+            st.session_state["selected_campaign_index"] = ["All Campaigns", "New", "Dormant", "Level Up"].index(selected_campaign)
     
-    # Campaign selection
-    selected_campaign = st.selectbox(
-        "Select Campaign",
-        ["All Campaigns", "New", "Dormant", "Level Up"],
-        index=st.session_state.get("selected_campaign_index", 0),
-        help="Choose a specific campaign or run all campaigns"
-    )
-    if selected_campaign != st.session_state.get("selected_campaign"):
-        logger.debug(f"Selected campaign changed to: {selected_campaign}")
-        st.session_state["selected_campaign"] = selected_campaign
-        st.session_state["selected_campaign_index"] = ["All Campaigns", "New", "Dormant", "Level Up"].index(selected_campaign)
+    # Templates Tab
+    with template_tab:
+        # Template type selection
+        template_type = st.radio(
+            "Select Template Type",
+            ["Email Templates", "Prompt Templates"],
+            horizontal=True,
+            key="template_type"
+        )
+        
+        # Campaign selection for templates
+        template_campaign = st.selectbox(
+            "Select Campaign",
+            ["New", "Dormant", "Level Up"],
+            key="template_campaign"
+        )
+        
+        # Convert display name to folder name
+        campaign_folder_map = {
+            "New": "new",
+            "Dormant": "dormant",
+            "Level Up": "level_up"
+        }
+        campaign_folder = campaign_folder_map[template_campaign]
+        
+        # Get the correct path based on template type
+        if template_type == "Email Templates":
+            base_path = path_manager.get_email_automation_path("campaigns", campaign_folder, "email_templates")
+        else:  # Prompt Templates
+            base_path = path_manager.get_email_automation_path("campaigns", campaign_folder, "prompt_templates")
+        
+        try:
+            # Get available templates
+            templates = [f for f in os.listdir(base_path) if f.endswith('.txt')]
+            
+            if templates:
+                selected_template = st.selectbox(
+                    "Select Template",
+                    templates,
+                    key="selected_template"
+                )
+                
+                # Load and display template content
+                template_path = os.path.join(base_path, selected_template)
+                with open(template_path, 'r', encoding='utf-8') as f:
+                    template_content = f.read()
+                
+                # Template editor
+                edited_template = st.text_area(
+                    "Edit Template",
+                    value=template_content,
+                    height=400,
+                    key="template_editor"
+                )
+                
+                # Save template button
+                if st.button("💾 Save Template", key="save_template"):
+                    try:
+                        with open(template_path, 'w', encoding='utf-8') as f:
+                            f.write(edited_template)
+                        st.success("✅ Template saved successfully!")
+                    except Exception as e:
+                        st.error(f"❌ Error saving template: {str(e)}")
+            else:
+                st.warning(f"No {template_type.lower()} found for this campaign.")
+                
+        except FileNotFoundError:
+            st.error(f"❌ Template directory not found: {base_path}")
+        except Exception as e:
+            st.error(f"❌ Error loading templates: {str(e)}")
     
-    # Save Button
-    if st.button("💾 Save Settings"):
+    # Configurations Tab
+    with config_tab:
+        # Select configuration file
+        config_file = st.selectbox(
+            "Select Configuration",
+            ["automation_config.json", "campaign_config.json"],
+            key="config_file"
+        )
+        
+        # Load and display configuration
+        config_path = path_manager.get_email_automation_path("config", config_file)
+        try:
+            with open(config_path, 'r', encoding='utf-8') as f:
+                config_content = f.read()
+            
+            # Configuration editor
+            edited_config = st.text_area(
+                "Edit Configuration",
+                value=config_content,
+                height=400,
+                key="config_editor"
+            )
+            
+            # Save configuration button
+            if st.button("💾 Save Configuration", key="save_config"):
+                try:
+                    # Validate JSON before saving
+                    json.loads(edited_config)  # This will raise an error if JSON is invalid
+                    with open(config_path, 'w', encoding='utf-8') as f:
+                        f.write(edited_config)
+                    st.success("✅ Configuration saved successfully!")
+                except json.JSONDecodeError:
+                    st.error("❌ Invalid JSON format. Please check your configuration.")
+                except Exception as e:
+                    st.error(f"❌ Error saving configuration: {str(e)}")
+        except Exception as e:
+            st.error(f"❌ Error loading configuration: {str(e)}")
+    
+    # Save Button (for all settings)
+    if st.button("💾 Save All Settings"):
         save_session_state_to_env()
         logger.debug("Settings saved to environment")
-        st.success("✅ Settings saved!")
+        st.success("✅ All settings saved!")
 
 # === Operations Section ===
 st.subheader("🛠 Run Operations")
