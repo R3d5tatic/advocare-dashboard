@@ -1,0 +1,28 @@
+{
+    "sender": {
+        "name": "William baltus",
+        "email": "william.j.baltus@regainflow.com"
+    },
+    "sending": {
+        "rate_limit": {
+            "emails_per_hour": 50,
+            "emails_per_day": 200,
+            "delay_between_emails": 1,
+            "random_delay_range": 30
+        },
+        "tracking": {
+            "enable_open_tracking": true,
+            "enable_click_tracking": true,
+            "tracking_domain": ""
+        }
+    },
+    "smtp": {
+        "host": "smtp.gmail.com",
+        "port": 587,
+        "use_tls": true
+    },
+    "logging": {
+        "log_file": "logs/email_sender.log",
+        "log_level": "INFO"
+    }
+}

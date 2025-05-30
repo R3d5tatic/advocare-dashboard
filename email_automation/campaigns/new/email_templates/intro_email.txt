@@ -2,7 +2,7 @@ Subject: Welcome to Advocare! Let's Get Started
 
 Hey {{first_name}},
 
-Welcome to the Advocare family! I'm excited you've chosen to start your health journey with us. I noticed you've purchased {{first_product}} - that's a great choice!
+Welcome to the Advocare family! I'm excited you've chosen to start your health journey with us. I noticed you've purchased {{top_product}} - that's a great choice!
 
 I wanted to recommend {{recommended_product}} to complement your current purchase.
 

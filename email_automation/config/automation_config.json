@@ -1,0 +1,36 @@
+{
+  "global_settings": {
+    "min_days_between_emails": 30,
+    "max_emails_per_month": 3,
+    "campaign_priority": ["level_up", "dormant", "new"]
+  },
+  "campaigns": {
+    "new": {
+      "cooldown_days": 45,
+      "follow_up_sequence": [
+        {"day": 0, "template": "intro_email"},
+        {"day": 3, "template": "follow_up_1"},
+        {"day": 7, "template": "follow_up_2"},
+        {"day": 14, "template": "final_follow_up"}
+      ]
+    },
+    "dormant": {
+      "cooldown_days": 60,
+      "dormant_period_days": 90,
+      "follow_up_sequence": [
+        {"day": 0, "template": "intro_email"},
+        {"day": 5, "template": "follow_up_1"},
+        {"day": 12, "template": "follow_up_2"}
+      ]
+    },
+    "level_up": {
+      "cooldown_days": 30,
+      "amount_to_next_level_threshold": 100,
+      "follow_up_sequence": [
+        {"day": 0, "template": "intro_email"},
+        {"day": 4, "template": "follow_up_1"},
+        {"day": 8, "template": "follow_up_2"}
+      ]
+    }
+  }
+} 

@@ -2,76 +2,162 @@ import os
 import json
 import argparse
 import re
+import logging
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional, List
 from openai import OpenAI
 
 
 class OpenAIClient:
     """
     Handles interactions with OpenAI's chat models using the updated SDK (v1+).
-    Supports JSON-based prompt templates with system/user roles.
+    Supports JSON-based prompt templates with system/user roles and personalization.
     """
 
-    def __init__(self, prompt_path: Path, model: str = "gpt-4o-mini-2024-07-18"):
+    def __init__(self, base_dir: Path = None, model: str = "gpt-4", debug: bool = False):
+        """
+        Initialize the OpenAI client.
+        
+        Args:
+            base_dir: Base path to project root
+            model: OpenAI model to use
+            debug: Enable debug logging
+        """
         self.api_key = os.getenv("OPENAI_API_KEY", "").strip()
         if not self.api_key:
             raise EnvironmentError("OPENAI_API_KEY is not set in environment variables.")
 
         self.client = OpenAI(api_key=self.api_key)
-        self.prompt_path = prompt_path.resolve()
+        self.base_dir = base_dir or Path.cwd()
         self.model = model
+        
+        # Set up logging
+        self.debug = debug
+        if debug:
+            logging.basicConfig(
+                level=logging.DEBUG,
+                format='%(asctime)s - %(levelname)s - %(message)s'
+            )
+            self.logger = logging.getLogger(__name__)
+            self.logger.debug("Debug mode enabled")
+        
+        # Set up paths
+        self.config_dir = self.base_dir / "email_automation" / "config"
+        self.campaigns_dir = self.base_dir / "email_automation" / "campaigns"
 
-    def load_prompt_json(self, filename: str) -> Dict[str, str]:
-        path = self.prompt_path / filename
-        if not path.exists():
-            raise FileNotFoundError(f"Prompt file not found: {path}")
-        with open(path, "r", encoding="utf-8") as f:
+    def load_campaign_config(self, campaign_name: str) -> Dict:
+        """Load campaign configuration from the config directory."""
+        config_path = self.config_dir / "campaign_config.json"
+        if not config_path.exists():
+            raise FileNotFoundError(f"Campaign config not found: {config_path}")
+        with open(config_path, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    def generate_personalization(self, prompt_json: Dict[str, str], lead_data: Dict[str, str]) -> str:
+    def load_personalization_prompt(self, campaign_name: str) -> str:
+        """Load personalization prompt from campaign's prompt_templates directory."""
+        # Get prompt template name from config
+        config = self.load_campaign_config(campaign_name)
+        prompt_template = config.get("prompt_template", "recommendation.txt")
+        
+        prompt_path = self.campaigns_dir / campaign_name / "prompt_templates" / prompt_template
+        if not prompt_path.exists():
+            raise FileNotFoundError(f"Personalization prompt not found: {prompt_path}")
+        return prompt_path.read_text(encoding="utf-8")
+
+    def validate_customer_data(self, customer_data: Dict[str, str]) -> List[str]:
         """
-        Replace placeholders in both system and user fields using lead and sender info.
+        Validate required customer data fields.
+        
+        Args:
+            customer_data: Dictionary containing customer information
+            
+        Returns:
+            List of missing required fields
         """
-        # Normalize keys to snake_case
-        def normalize_key(k: str) -> str:
-            return k.lower().replace(" ", "_").replace("-", "_")
+        required_fields = [
+            'first_name',
+            'recommended_product',
+            'recommended_product_description',
+            'recommended_product_benefits',
+            'recommended_product_price'
+        ]
+        
+        missing_fields = []
+        for field in required_fields:
+            if not customer_data.get(field):
+                missing_fields.append(field)
+                
+        return missing_fields
 
-        context = {normalize_key(k): str(v).strip() for k, v in lead_data.items() if v}
-
-        def replace_placeholders(template: str) -> str:
-            for key, val in context.items():
-                template = template.replace(f"{{{{{key}}}}}", val)
-            return template
-
-        system_prompt = replace_placeholders(prompt_json.get("system", ""))
-        user_prompt = replace_placeholders(prompt_json.get("user", ""))
-
-        # Log the user prompt for debugging
-        #print("\n📨 Final USER prompt sent to OpenAI:\n" + "-" * 50)
-        #print(user_prompt)
-        #print("-" * 50 + "\n")
-
-        # Detect any unreplaced placeholders
-        unfilled = re.findall(r"{{(.*?)}}", user_prompt)
-        if unfilled:
-            print(f"⚠️  Warning: The following placeholders were not filled: {unfilled}")
-
+    def generate_personalization(self, campaign_name: str, customer_data: Dict[str, str]) -> str:
+        """
+        Generate personalized content using OpenAI based on campaign config and customer data.
+        
+        Args:
+            campaign_name: Name of the campaign ('new', 'dormant', 'level_up')
+            customer_data: Dictionary containing customer information
+            
+        Returns:
+            Generated personalization text
+        """
         try:
+            # Validate customer data
+            missing_fields = self.validate_customer_data(customer_data)
+            if missing_fields:
+                raise ValueError(f"Missing required customer data fields: {', '.join(missing_fields)}")
+            
+            # Load campaign config
+            config = self.load_campaign_config(campaign_name)
+            
+            # Load personalization prompt
+            prompt_template = self.load_personalization_prompt(campaign_name)
+            
+            # Replace placeholders in prompt
+            def replace_placeholders(template: str) -> str:
+                for key, val in customer_data.items():
+                    if isinstance(val, (list, dict)):
+                        val = json.dumps(val)
+                    template = template.replace(f"{{{{{key}}}}}", str(val))
+                return template
+
+            user_prompt = replace_placeholders(prompt_template)
+
+            # Detect any unreplaced placeholders
+            unfilled = re.findall(r"{{(.*?)}}", user_prompt)
+            if unfilled:
+                if self.debug:
+                    self.logger.warning(f"The following placeholders were not filled: {unfilled}")
+                print(f"⚠️  Warning: The following placeholders were not filled: {unfilled}")
+
+            # Generate response
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": system_prompt},
+                    {
+                        "role": "system", 
+                        "content": "You are a helpful assistant that generates personalized product recommendations for email campaigns. Focus on being warm, conversational, and helpful."
+                    },
                     {"role": "user", "content": user_prompt}
                 ],
-                temperature=0.6,
-                max_tokens=100,
+                temperature=0.7,
+                max_tokens=250,
             )
-            return response.choices[0].message.content.strip()
+            
+            result = response.choices[0].message.content.strip()
+            
+            if self.debug:
+                self.logger.debug(f"Generated personalization for {campaign_name} campaign")
+                self.logger.debug(f"Customer: {customer_data.get('first_name')} {customer_data.get('last_name')}")
+                self.logger.debug(f"Product: {customer_data.get('recommended_product')}")
+                
+            return result
+            
         except Exception as e:
-            print(f"❌ OpenAI error: {e}")
-            return "Excited about your work!"
-
+            error_msg = f"Error generating personalization: {str(e)}"
+            if self.debug:
+                self.logger.error(error_msg)
+            print(f"❌ {error_msg}")
+            return "We're excited to have you as a customer and look forward to helping you achieve your health and wellness goals!"
 
 
 if __name__ == "__main__":
@@ -79,44 +165,39 @@ if __name__ == "__main__":
     load_dotenv()
 
     parser = argparse.ArgumentParser(description="OpenAIClient Testing Utility")
-    parser.add_argument("--simple-test", action="store_true", help="Run manual prompt input test")
-    parser.add_argument("--prompt-test", action="store_true", help="Run template + lead test")
-    parser.add_argument("--prompt-dir", type=str, default="campaigns/real_estate/prompt-templates", help="Path to prompt folder")
-    parser.add_argument("--prompt-file", type=str, default="prompt_1.json", help="Prompt JSON file name")
+    parser.add_argument("--campaign", type=str, required=True, choices=['new', 'dormant', 'level_up'],
+                      help="Campaign to test")
+    parser.add_argument("--test-customer", action="store_true",
+                      help="Test with sample customer data")
+    parser.add_argument("--debug", action="store_true",
+                      help="Enable debug logging")
     args = parser.parse_args()
 
-    if args.simple_test:
-        print("\n🧪 Manual prompt input:")
-        try:
-            client = OpenAI(api_key=os.getenv("OPENAI_API_KEY", ""))
-            prompt = input("Enter a custom prompt:\n> ")
-            response = client.chat.completions.create(
-                model="gpt-4o-mini-2024-07-18",
-                messages=[
-                    {"role": "system", "content": "You are a helpful assistant."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.5,
-                max_tokens=100,
-            )
-            print("\n📌 Response:\n", response.choices[0].message.content.strip())
-        except Exception as e:
-            print(f"❌ Error during test prompt: {e}")
+    client = OpenAIClient(debug=args.debug)
 
-    elif args.prompt_test:
-        print("\n🧪 Template personalization test:")
-        prompt_dir = Path(args.prompt_dir)
-        client = OpenAIClient(prompt_path=prompt_dir)
-
-        prompt_json = client.load_prompt_json(args.prompt_file)
-        sample_lead = {
-            "first_name": "Rob",
-            "company_name": "RobCo Realty",
-            "job_title": "Director of Ops"
+    if args.test_customer:
+        # Sample customer data for testing
+        sample_customer = {
+            "first_name": "John",
+            "last_name": "Doe",
+            "email": "john.doe@example.com",
+            "customer_type": "PC",
+            "total_orders": "2",
+            "top_product": "Spark Energy Drink",
+            "amount_to_next_level": "$250.00",
+            "next_discount_level": "25%",
+            "last_purchase_date": "May 15, 2025",
+            "recommended_product": "Spark Energy Drink",
+            "recommended_product_description": "A refreshing energy drink with 21 vitamins and minerals",
+            "recommended_product_benefits": "Supports mental focus, Provides physical energy, Low calories (45 per serving), No artificial ingredients",
+            "recommended_product_price": "$49.95"
         }
 
-        result = client.generate_personalization(prompt_json, sample_lead)
-        print("\n📌 Personalization Output:\n", result)
-
+        print(f"\n🧪 Testing personalization for {args.campaign} campaign:")
+        try:
+            result = client.generate_personalization(args.campaign, sample_customer)
+            print("\n📌 Generated Personalization:\n", result)
+        except Exception as e:
+            print(f"❌ Error during test: {e}")
     else:
-        print("⚠️  Please specify --simple-test or --prompt-test to run.")
+        print("⚠️  Please specify --test-customer to run a test.")

@@ -1,14 +1,12 @@
-Subject: You're Close to {{next_level}} Level!
+Subject: You're So Close to Your Next Discount!
 
 Hey {{first_name}},
 
-I noticed you're currently at the {{current_level}} level, and you're only ${{amount_to_next_level}} away from reaching {{next_level}} level with {{discount}} off all your purchases!
-
-I wanted to recommend {{recommended_product}} to help you reach that next level.
+You're almost there! Just {{amount_to_next_level}} away from {{next_discount}} off all your purchases.
 
 {{ai_product_recommendation}}
 
-Would love to help you reach that next discount level!
+P.S. You're currently getting {{current_discount}} off your purchases.
 
 Best regards,
 {{your_name}}

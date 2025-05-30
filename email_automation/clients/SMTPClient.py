@@ -26,7 +26,8 @@ class SMTPClient:
     def __init__(self, config_path: Optional[Union[str, Path]] = None, 
                  username: Optional[str] = None,
                  password: Optional[str] = None,
-                 disable_delay: bool = False):
+                 disable_delay: bool = False,
+                 base_dir: Optional[Path] = None):
         """
         Initialize the SMTP client with configuration.
         
@@ -35,7 +36,12 @@ class SMTPClient:
             username: Optional override for SMTP username
             password: Optional override for SMTP password
             disable_delay: If True, disables all rate limiting delays
+            base_dir: Base directory of the project
         """
+        if base_dir is None:
+            base_dir = Path.cwd()
+            
+        self.base_dir = base_dir
         self.config = self._load_config(config_path)
         self._setup_logging()
         
@@ -61,7 +67,7 @@ class SMTPClient:
     def _load_config(self, config_path: Optional[Union[str, Path]]) -> Dict:
         """Load configuration from JSON file."""
         if config_path is None:
-            config_path = Path(__file__).parent / "config.json"
+            config_path = self.base_dir / "email_automation" / "config" / "smtp_config.json"
         else:
             config_path = Path(config_path)
             
