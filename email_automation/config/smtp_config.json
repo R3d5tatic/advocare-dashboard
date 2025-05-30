@@ -5,8 +5,8 @@
     },
     "sending": {
         "rate_limit": {
-            "emails_per_hour": 50,
-            "emails_per_day": 200,
+            "emails_per_hour": 5,
+            "emails_per_day": 5,
             "delay_between_emails": 1,
             "random_delay_range": 30
         },

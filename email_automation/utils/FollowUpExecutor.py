@@ -36,6 +36,7 @@ class FollowUpExecutor:
         # Initialize components
         self.customer_manager = CustomerDataManager(debug=debug)
         self.smtp_client = SMTPClient(disable_delay=True)  # Disable delay for testing
+        self.template_handler = None  # Will be initialized per campaign
         
         # Load automation config
         self.automation_config = self._load_automation_config()
@@ -102,7 +103,12 @@ class FollowUpExecutor:
             
         # Calculate days since last follow-up
         try:
-            last_date = datetime.strptime(last_follow_up, "%Y-%m-%d %H:%M:%S")
+            # Handle both date formats
+            try:
+                last_date = datetime.strptime(last_follow_up, "%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                last_date = datetime.strptime(last_follow_up, "%Y-%m-%d")
+                
             days_since = (datetime.now() - last_date).days
             
             # Check if enough days have passed
@@ -114,79 +120,121 @@ class FollowUpExecutor:
                 self.logger.error(f"Error checking follow-up timing: {e}")
             return False
             
-    def execute_follow_ups(self, campaign_name: Optional[str] = None, test_mode: bool = True) -> Dict:
+    def execute_follow_up(self, campaign_name, test_mode=False, email_limit=None):
         """
-        Execute follow-up emails for eligible customers.
+        Execute a follow-up campaign for customers who haven't responded.
         
         Args:
-            campaign_name: Optional campaign name to filter by
-            test_mode: If True, only sends to test email address
+            campaign_name (str): Name of the campaign to execute
+            test_mode (bool): If True, send to test email instead of actual customers
+            email_limit (int): Maximum number of emails to send (None for no limit)
             
         Returns:
-            Dict with execution results
+            dict: Results of the follow-up execution
         """
-        if self.debug:
-            self.logger.debug(f"Starting follow-up execution for {campaign_name or 'all campaigns'}")
+        try:
+            # Initialize template handler for this campaign
+            self.template_handler = EmailTemplate(campaign_name)
             
-        # Get customers needing follow-ups
-        follow_up_customers = self.get_follow_up_customers(campaign_name)
-        if not follow_up_customers:
-            if self.debug:
-                self.logger.debug("No customers need follow-ups")
-            return {'status': 'no_follow_ups_needed'}
+            # Get customers who need follow-up
+            follow_up_customers = self.get_follow_up_customers(campaign_name)
+            total_eligible = len(follow_up_customers)
             
-        # Send follow-up emails
-        emails_sent = 0
-        for customer in follow_up_customers:
-            campaign = customer['follow_up_sequence']['campaign']
-            template_handler = EmailTemplate(campaign, base_dir=self.base_dir)
+            if total_eligible == 0:
+                return {
+                    'status': 'no_follow_up_needed',
+                    'total_eligible': 0,
+                    'emails_sent': 0
+                }
             
-            # Get next template in sequence
-            follow_up_count = customer['follow_up_sequence'].get('follow_up_count', 0)
-            campaign_config = self.automation_config['campaigns'][campaign]
-            sequence = campaign_config['follow_up_sequence']
+            # Apply email limit if specified
+            if email_limit is not None:
+                if email_limit <= 0:
+                    return {
+                        'status': 'invalid_email_limit',
+                        'error': 'Email limit must be greater than 0',
+                        'total_eligible': total_eligible,
+                        'emails_sent': 0
+                    }
+                follow_up_customers = follow_up_customers[:email_limit]
             
-            if follow_up_count >= len(sequence):
-                continue
-                
-            next_template = sequence[follow_up_count]['template']
+            # Send follow-up emails
+            emails_sent = 0
+            failed_emails = 0
+            generated_emails = []
             
-            # Generate email content
-            template_data = {
-                'first_name': customer['fullName'].split(',')[0],
-                'last_name': customer['fullName'].split(',')[1] if ',' in customer['fullName'] else '',
-                'email': customer['email'],
-                'customer_type': customer.get('customerType', ''),
-                'total_orders': customer.get('total_orders', 0),
-                'top_product': customer.get('top_product', ''),
-                'amount_to_next_level': customer.get('amountToNextDiscountLevel', 0),
-                'next_discount_level': customer.get('nextDiscountLevel', 0)
+            for customer in follow_up_customers:
+                try:
+                    # Check if we've hit the email limit
+                    if email_limit is not None and emails_sent >= email_limit:
+                        break
+                        
+                    # Get follow-up template
+                    follow_up = customer.get('follow_up_sequence', {})
+                    follow_up_count = follow_up.get('follow_up_count', 0)
+                    campaign_config = self.automation_config['campaigns'][campaign_name]
+                    sequence = campaign_config['follow_up_sequence']
+                    
+                    if follow_up_count >= len(sequence):
+                        continue
+                        
+                    template = sequence[follow_up_count]['template']
+                    
+                    # Generate follow-up email
+                    template_data = self.template_handler.prepare_template_data(customer)
+                    email_content = self.template_handler.generate_email(template, template_data)
+                    
+                    # Store generated email for preview
+                    generated_emails.append({
+                        'to': customer['email'],
+                        'subject': f"Follow-up: Advocare {campaign_name.title()} Campaign",
+                        'body': email_content,
+                        'template': template,
+                        'campaign': campaign_name
+                    })
+                    
+                    # Send email
+                    if test_mode:
+                        recipient = self.automation_config['test_email']
+                    else:
+                        recipient = customer['email']
+                        
+                    success = self.smtp_client.send_email(
+                        recipient,
+                        f"Follow-up: Advocare {campaign_name.title()} Campaign",
+                        email_content
+                    )
+                    
+                    if success:
+                        emails_sent += 1
+                        # Update follow-up sequence
+                        self.customer_manager.update_follow_up(
+                            customer['email'],
+                            template
+                        )
+                    else:
+                        failed_emails += 1
+                    
+                except Exception as e:
+                    self.logger.error(f"Error sending follow-up to {customer['email']}: {str(e)}")
+                    failed_emails += 1
+                    continue
+            
+            return {
+                'status': 'follow_up_executed',
+                'total_eligible': total_eligible,
+                'emails_sent': emails_sent,
+                'failed_emails': failed_emails,
+                'email_limit': email_limit,
+                'emails': generated_emails
             }
             
-            try:
-                email_content = template_handler.generate_email(next_template, template_data)
-                
-                # Send email
-                success = self.smtp_client.send_email(
-                    to_email='william.j.baltus@regainflow.com' if test_mode else customer['email'],
-                    subject=f"Follow-up: {campaign} Campaign",
-                    body=email_content,
-                    html_body=None
-                )
-                
-                if success:
-                    # Update follow-up sequence
-                    self.customer_manager.update_follow_up(customer['email'], next_template)
-                    emails_sent += 1
-                    
-            except Exception as e:
-                if self.debug:
-                    self.logger.error(f"Error sending follow-up to {customer['email']}: {str(e)}")
-                    
-        return {
-            'status': 'follow_ups_sent',
-            'emails_sent': emails_sent
-        }
+        except Exception as e:
+            self.logger.error(f"Error executing follow-up for {campaign_name}: {str(e)}")
+            return {
+                'status': 'error',
+                'error': str(e)
+            }
 
 if __name__ == "__main__":
     # Test the follow-up executor
@@ -195,9 +243,9 @@ if __name__ == "__main__":
     # Test each campaign type
     for campaign in ['new', 'dormant', 'level_up']:
         print(f"\n🧪 Testing {campaign} campaign follow-ups...")
-        result = executor.execute_follow_ups(campaign, test_mode=True)
+        result = executor.execute_follow_up(campaign, test_mode=True)
         print(f"Result: {result['status']}")
-        if result['status'] == 'follow_ups_sent':
+        if result['status'] == 'follow_up_executed':
             print(f"✅ Sent {result['emails_sent']} follow-up emails!")
         else:
             print(f"❌ No follow-ups needed: {result['status']}") 
