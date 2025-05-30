@@ -13,6 +13,8 @@ from datetime import datetime
 import re
 from pathlib import Path
 
+from utils.path_manager import path_manager
+
 class ContentTemplate:
     """
     Utility class for managing content templates and campaign configurations.
@@ -27,8 +29,7 @@ class ContentTemplate:
         self.logger = logging.getLogger(__name__)
         
         # Template directories
-        self.base_dir = os.path.dirname(os.path.dirname(__file__))  # social_media_automation/
-        self.campaigns_dir = os.path.join(self.base_dir, 'campaigns')
+        self.campaigns_dir = path_manager.get_social_media_path("campaigns")
         
         # Supported campaign types
         self.campaign_types = config.get('campaign_types', [
@@ -51,28 +52,26 @@ class ContentTemplate:
         """Load all campaign templates and configurations."""
         try:
             for campaign_type in self.campaign_types:
-                campaign_dir = os.path.join(self.campaigns_dir, campaign_type)
+                campaign_dir = self.campaigns_dir / campaign_type
                 
-                if os.path.exists(campaign_dir):
+                if campaign_dir.exists():
                     # Load campaign configuration
-                    config_path = os.path.join(campaign_dir, 'config.json')
-                    if os.path.exists(config_path):
+                    config_path = campaign_dir / 'config.json'
+                    if config_path.exists():
                         with open(config_path, 'r') as f:
                             self._config_cache[campaign_type] = json.load(f)
                     
                     # Load prompt templates
-                    prompt_dir = os.path.join(campaign_dir, 'prompt_templates')
-                    if os.path.exists(prompt_dir):
-                        for template_file in os.listdir(prompt_dir):
-                            if template_file.endswith('.txt'):
-                                template_name = os.path.splitext(template_file)[0]
-                                template_path = os.path.join(prompt_dir, template_file)
-                                
-                                with open(template_path, 'r') as f:
-                                    template_content = f.read()
-                                
-                                cache_key = f"{campaign_type}_{template_name}"
-                                self._template_cache[cache_key] = template_content
+                    prompt_dir = campaign_dir / 'prompt_templates'
+                    if prompt_dir.exists():
+                        for template_file in prompt_dir.glob('*.txt'):
+                            template_name = template_file.stem
+                            
+                            with open(template_file, 'r') as f:
+                                template_content = f.read()
+                            
+                            cache_key = f"{campaign_type}_{template_name}"
+                            self._template_cache[cache_key] = template_content
             
             self.logger.info(f"Loaded templates for {len(self._config_cache)} campaign types")
             

@@ -16,6 +16,8 @@ from dataclasses import dataclass, asdict
 import sqlite3
 import threading
 
+from utils.path_manager import path_manager
+
 @dataclass
 class ScheduledPost:
     """Data class for scheduled social media posts."""
@@ -54,7 +56,7 @@ class ContentScheduler:
         self.frequency_limits = schedule_settings.get('frequency_limits', {})
         
         # Database for persistent scheduling
-        self.db_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'scheduler.db')
+        self.db_path = path_manager.get_social_media_path("data", "scheduler.db")
         self._init_database()
         
         # Thread lock for database operations
@@ -68,7 +70,7 @@ class ContentScheduler:
         """Initialize SQLite database for persistent scheduling."""
         try:
             # Create data directory if it doesn't exist
-            os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
             
             with sqlite3.connect(self.db_path) as conn:
                 conn.execute('''

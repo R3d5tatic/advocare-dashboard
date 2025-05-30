@@ -15,6 +15,8 @@ from datetime import datetime
 import shutil
 import mimetypes
 
+from utils.path_manager import path_manager
+
 class VideoProcessor:
     """
     Utility class for processing videos for social media platforms.
@@ -40,7 +42,8 @@ class VideoProcessor:
         self.platform_settings = config.get('default_settings', {}).get('platform_settings', {})
         
         # Temporary directory for processing
-        self.temp_dir = tempfile.mkdtemp(prefix='social_media_video_')
+        self.temp_dir = path_manager.get_social_media_path("temp")
+        self.temp_dir.mkdir(parents=True, exist_ok=True)
         
         # Check for FFmpeg
         self.ffmpeg_available = self._check_ffmpeg()

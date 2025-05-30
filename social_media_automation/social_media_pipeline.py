@@ -11,6 +11,7 @@ import logging
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 
+from utils.path_manager import path_manager
 from .clients.VideoAIClient import VideoAIClient
 from .clients.CaptionAIClient import CaptionAIClient
 from .clients.TwitterClient import TwitterClient
@@ -30,8 +31,9 @@ class SocialMediaPipeline:
     
     def __init__(self, config_path: Optional[str] = None):
         """Initialize the social media pipeline with configuration."""
-        self.config_path = config_path or os.path.join(os.path.dirname(__file__), "config.json")
-        self.config = self._load_config()
+        if config_path is None:
+            config_path = path_manager.get_social_media_path("config.json")
+        self.config = self._load_config(config_path)
         
         # Initialize logging
         self.logger = logging.getLogger(__name__)
@@ -58,13 +60,13 @@ class SocialMediaPipeline:
         self.approved_content = []
         self.scheduled_posts = []
     
-    def _load_config(self) -> Dict[str, Any]:
+    def _load_config(self, config_path: str) -> Dict[str, Any]:
         """Load configuration from JSON file."""
         try:
-            with open(self.config_path, 'r') as f:
+            with open(config_path, 'r') as f:
                 return json.load(f)
         except FileNotFoundError:
-            self.logger.error(f"Configuration file not found: {self.config_path}")
+            self.logger.error(f"Configuration file not found: {config_path}")
             return {}
         except json.JSONDecodeError as e:
             self.logger.error(f"Invalid JSON in configuration file: {e}")

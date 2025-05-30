@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from datetime import datetime
 
+from utils.path_manager import path_manager
 from email_automation.utils.CustomerDataManager import CustomerDataManager
 from email_automation.utils.EmailTemplate import EmailTemplate
 from email_automation.clients.SMTPClient import SMTPClient
@@ -16,18 +17,13 @@ class CampaignExecutor:
     3. Sending emails via SMTP
     """
     
-    def __init__(self, base_dir: Path = None, debug: bool = False):
+    def __init__(self, debug: bool = False):
         """
         Initialize the campaign executor.
         
         Args:
-            base_dir: Base path to project root
             debug: Enable debug logging
         """
-        if base_dir is None:
-            base_dir = Path.cwd()
-            
-        self.base_dir = base_dir
         self.debug = debug
         
         # Setup logging
@@ -40,15 +36,15 @@ class CampaignExecutor:
             self.logger.debug("Debug mode enabled")
             
         # Initialize components
-        self.customer_manager = CustomerDataManager(base_dir=base_dir, debug=debug)
-        self.smtp_client = SMTPClient(disable_delay=True, base_dir=base_dir)  # Disable delay for testing
+        self.customer_manager = CustomerDataManager(debug=debug)
+        self.smtp_client = SMTPClient(disable_delay=True)  # Disable delay for testing
         
         # Load automation config
         self.automation_config = self._load_automation_config()
         
     def _load_automation_config(self) -> Dict:
         """Load automation configuration from config file."""
-        config_path = self.base_dir / "email_automation" / "config" / "automation_config.json"
+        config_path = path_manager.get_email_automation_path("config", "automation_config.json")
         if not config_path.exists():
             raise FileNotFoundError(f"Automation config not found: {config_path}")
         with open(config_path, "r", encoding="utf-8") as f:
@@ -154,7 +150,7 @@ class CampaignExecutor:
             return {'status': 'no_eligible_customers'}
             
         # Initialize email template handler
-        template_handler = EmailTemplate(campaign_name, base_dir=self.base_dir)
+        template_handler = EmailTemplate(campaign_name)
         
         # Send emails
         emails_sent = 0

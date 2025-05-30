@@ -7,6 +7,7 @@ import sys
 import json
 from datetime import datetime
 
+from utils.path_manager import path_manager
 from email_automation.email_automation_pipeline import EmailAutomationPipeline
 from utils.env_state_manager import initialize_session_state, save_session_state_to_env
 
@@ -144,7 +145,7 @@ with st.expander("🔍 Debug Information", expanded=False):
     
     # Load and display automation config
     try:
-        config_path = Path(__file__).parent.parent / "email_automation" / "config" / "automation_config.json"
+        config_path = path_manager.get_email_automation_path("config", "automation_config.json")
         with open(config_path, "r") as f:
             config = json.load(f)
         st.json(config)

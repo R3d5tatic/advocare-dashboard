@@ -6,13 +6,14 @@ from typing import Dict, List, Optional
 import argparse
 import logging
 
+from utils.path_manager import path_manager
+
 class CustomerDataManager:
-    def __init__(self, base_dir: Path = None, debug: bool = False):
+    def __init__(self, debug: bool = False):
         """
         Initialize the CustomerDataManager.
         
         Args:
-            base_dir: Base path to project root. Defaults to current directory.
             debug: Enable debug logging
         """
         # Setup logging
@@ -25,17 +26,13 @@ class CustomerDataManager:
             self.logger = logging.getLogger(__name__)
             self.logger.debug("Debug mode enabled")
         
-        if base_dir is None:
-            base_dir = Path.cwd()
-            
-        self.base_dir = base_dir
-        self.data_dir = base_dir / "data"
+        # Setup paths using path manager
+        self.data_dir = path_manager.get_path("data")
         self.customer_info_path = self.data_dir / "customer_info.json"
         self.historical_data_dir = self.data_dir / "historical_data"
-        self.config_dir = base_dir / "email_automation" / "config"
+        self.config_dir = path_manager.get_email_automation_path("config")
         
         if self.debug:
-            self.logger.debug(f"Base directory: {self.base_dir}")
             self.logger.debug(f"Data directory: {self.data_dir}")
             self.logger.debug(f"Customer info path: {self.customer_info_path}")
             self.logger.debug(f"Historical data directory: {self.historical_data_dir}")
@@ -464,7 +461,7 @@ if __name__ == "__main__":
     print(f"Campaigns directory: {project_root / 'email_automation' / 'campaigns'}")
     
     # Initialize the manager with the project root and debug flag
-    manager = CustomerDataManager(base_dir=project_root, debug=args.debug)
+    manager = CustomerDataManager(debug=args.debug)
     
     print("\n🔄 Updating customer data from latest profiles...")
     try:

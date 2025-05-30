@@ -12,6 +12,9 @@ import openai
 from typing import Dict, List, Optional, Any
 from datetime import datetime
 import re
+from pathlib import Path
+
+from utils.path_manager import path_manager
 
 class CaptionAIClient:
     """
@@ -46,6 +49,10 @@ class CaptionAIClient:
         # Rate limiting
         self.rate_limit_delay = 1.0
         self.last_request_time = 0
+        
+        # Create temp directory for caption processing
+        self.temp_dir = path_manager.get_social_media_path("temp", "caption_ai")
+        self.temp_dir.mkdir(parents=True, exist_ok=True)
     
     def _enforce_rate_limit(self):
         """Enforce rate limiting between API requests."""

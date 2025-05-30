@@ -13,6 +13,9 @@ from typing import Dict, List, Optional, Any
 from datetime import datetime
 import mimetypes
 from urllib.parse import urlencode
+from pathlib import Path
+
+from utils.path_manager import path_manager
 
 class YouTubeClient:
     """

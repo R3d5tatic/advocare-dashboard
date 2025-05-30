@@ -13,6 +13,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.application import MIMEApplication
 
 from dotenv import load_dotenv
+from utils.path_manager import path_manager
 
 # ─── ENV CONFIG ───────────────────────────────────────── #
 load_dotenv()
@@ -26,8 +27,7 @@ class SMTPClient:
     def __init__(self, config_path: Optional[Union[str, Path]] = None, 
                  username: Optional[str] = None,
                  password: Optional[str] = None,
-                 disable_delay: bool = False,
-                 base_dir: Optional[Path] = None):
+                 disable_delay: bool = False):
         """
         Initialize the SMTP client with configuration.
         
@@ -36,12 +36,7 @@ class SMTPClient:
             username: Optional override for SMTP username
             password: Optional override for SMTP password
             disable_delay: If True, disables all rate limiting delays
-            base_dir: Base directory of the project
         """
-        if base_dir is None:
-            base_dir = Path.cwd()
-            
-        self.base_dir = base_dir
         self.config = self._load_config(config_path)
         self._setup_logging()
         
@@ -67,7 +62,7 @@ class SMTPClient:
     def _load_config(self, config_path: Optional[Union[str, Path]]) -> Dict:
         """Load configuration from JSON file."""
         if config_path is None:
-            config_path = self.base_dir / "email_automation" / "config" / "smtp_config.json"
+            config_path = path_manager.get_email_automation_path("config", "smtp_config.json")
         else:
             config_path = Path(config_path)
             
@@ -80,7 +75,7 @@ class SMTPClient:
     def _setup_logging(self):
         """Configure logging based on config settings."""
         log_config = self.config['logging']
-        log_path = Path(log_config['log_file'])
+        log_path = path_manager.get_path(log_config['log_file'])
         log_path.parent.mkdir(parents=True, exist_ok=True)
         
         # Create a formatter that includes timestamp

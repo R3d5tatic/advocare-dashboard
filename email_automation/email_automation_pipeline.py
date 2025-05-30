@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from datetime import datetime
 
-from email_automation.utils.CustomerDataManager import CustomerDataManager
-from email_automation.clients.SMTPClient import SMTPClient
-from email_automation.utils.CampaignExecutor import CampaignExecutor
-from email_automation.utils.FollowUpExecutor import FollowUpExecutor
+from utils.path_manager import path_manager
+from .utils.CustomerDataManager import CustomerDataManager
+from .clients.SMTPClient import SMTPClient
+from .utils.CampaignExecutor import CampaignExecutor
+from .utils.FollowUpExecutor import FollowUpExecutor
 
 class EmailAutomationPipeline:
     """
@@ -20,18 +21,14 @@ class EmailAutomationPipeline:
     - Running specific campaigns or follow-ups
     """
     
-    def __init__(self, base_dir: Path = None, debug: bool = False):
+    def __init__(self, debug: bool = False):
         """
         Initialize the pipeline.
         
         Args:
-            base_dir: Base path to project root
             debug: Enable debug logging
         """
-        if base_dir is None:
-            base_dir = Path.cwd()
-            
-        self.base_dir = base_dir
+        self.base_dir = path_manager.get_email_automation_path()
         self.debug = debug
         
         # Setup logging
@@ -44,10 +41,10 @@ class EmailAutomationPipeline:
             self.logger.debug("Debug mode enabled")
             
         # Initialize components
-        self.customer_manager = CustomerDataManager(base_dir=base_dir, debug=debug)
-        self.campaign_executor = CampaignExecutor(base_dir=base_dir, debug=debug)
-        self.follow_up_executor = FollowUpExecutor(base_dir=base_dir, debug=debug)
-        self.smtp_client = SMTPClient(disable_delay=True, base_dir=base_dir)  # Disable delay for testing
+        self.customer_manager = CustomerDataManager(debug=debug)
+        self.campaign_executor = CampaignExecutor(debug=debug)
+        self.follow_up_executor = FollowUpExecutor(debug=debug)
+        self.smtp_client = SMTPClient(disable_delay=True)  # Disable delay for testing
         
     def run_all(self, test_mode: bool = True) -> Dict:
         """

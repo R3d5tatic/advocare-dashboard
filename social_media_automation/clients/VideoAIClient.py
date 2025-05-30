@@ -12,6 +12,9 @@ import requests
 from typing import Dict, List, Optional, Any
 from datetime import datetime
 import tempfile
+from pathlib import Path
+
+from utils.path_manager import path_manager
 
 class VideoAIClient:
     """
@@ -40,6 +43,10 @@ class VideoAIClient:
         # Rate limiting
         self.rate_limit_delay = 1.0  # seconds between requests
         self.last_request_time = 0
+        
+        # Create temp directory for video processing
+        self.temp_dir = path_manager.get_social_media_path("temp", "video_ai")
+        self.temp_dir.mkdir(parents=True, exist_ok=True)
     
     def _init_runway_client(self) -> Dict[str, Any]:
         """Initialize Runway ML client configuration."""
