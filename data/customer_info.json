@@ -3140,8 +3140,8 @@
     {
       "email": "triciacus76@yahoo.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Moreno, Tricia",
       "customerType": null,
       "total_orders": null,
@@ -3150,15 +3150,50 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": null,
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        },
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "New"
     },
     {
       "email": "caitlin.murdock22@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "MURDOCK, CAITLIN",
       "customerType": "PC",
       "total_orders": 3.0,
@@ -3167,8 +3202,43 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-04-07",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        },
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
@@ -3302,8 +3372,8 @@
     {
       "email": "amreaves@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "Reaves, Tanah",
       "customerType": null,
       "total_orders": null,
@@ -3312,8 +3382,34 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2024-06-25",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "New"
     },
     {
@@ -3336,8 +3432,8 @@
     {
       "email": "callieredden@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "Redden, Callie",
       "customerType": "PC",
       "total_orders": 2.0,
@@ -3346,8 +3442,34 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-01-23",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
@@ -3455,8 +3577,8 @@
     {
       "email": "gypsiekate@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "ROBINSON, KATE",
       "customerType": "PC",
       "total_orders": 2.0,
@@ -3465,8 +3587,34 @@
       "currentPurchasePeriodVolume": null,
       "nextDiscountLevel": null,
       "lastOrderDate": "2025-02-09",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {

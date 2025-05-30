@@ -145,17 +145,18 @@ class CampaignExecutor:
         
     def execute_campaign(self, campaign_name, test_mode=False, email_limit=None):
         """
-        Execute a campaign by getting eligible customers and sending emails.
+        Execute a campaign by getting eligible customers and generating emails for preview.
+        Only generates emails for preview - actual sending happens through Streamlit UI.
         
         Args:
             campaign_name (str): Name of the campaign to execute
-            test_mode (bool): If True, send to test email instead of actual customers
-            email_limit (int): Maximum number of emails to send (None for no limit)
+            test_mode (bool): If True, will use test email for preview
+            email_limit (int): Maximum number of emails to generate (None for no limit)
             
         Returns:
-            dict: Results of the campaign execution
+            dict: Results of the campaign generation
         """
-        self.logger.info(f"Executing campaign: {campaign_name}")
+        self.logger.info(f"Generating campaign emails for: {campaign_name}")
         
         # Get eligible customers
         eligible_customers = self.get_eligible_customers(campaign_name)
@@ -174,10 +175,9 @@ class CampaignExecutor:
         # Initialize template handler for this campaign
         self.template_handler = EmailTemplate(campaign_name)
         
-        # Send emails
-        emails_sent = 0
-        failed_emails = []
+        # Generate emails
         generated_emails = []
+        failed_emails = []
         
         for customer in eligible_customers:
             try:
@@ -197,41 +197,12 @@ class CampaignExecutor:
                     'subject': email['subject'],
                     'body': email['body'],
                     'template': template_name,
-                    'campaign': campaign_name
+                    'campaign': campaign_name,
+                    'customer_data': customer  # Store customer data for later use
                 })
                 
-                # Send email
-                if test_mode:
-                    # Use sender's email from SMTP config as test recipient
-                    recipient = self.smtp_client.config['sender']['email']
-                    if not recipient:
-                        self.logger.error("Sender email not configured in SMTP config")
-                        failed_emails.append(customer['email'])
-                        continue
-                else:
-                    recipient = customer['email']
-                    
-                try:
-                    success = self.smtp_client.send_email(
-                        recipient,
-                        email['subject'],
-                        email['body']
-                    )
-                    
-                    if success:
-                        emails_sent += 1
-                        # Update customer's email history
-                        self.customer_manager.update_email_history(
-                            customer['email'],
-                            campaign_name,
-                            template_name
-                        )
-                    else:
-                        self.logger.error(f"Failed to send email to {customer['email']}")
-                        failed_emails.append(customer['email'])
-                except Exception as e:
-                    self.logger.error(f"Error sending email to {customer['email']}: {str(e)}")
-                    failed_emails.append(customer['email'])
+                if self.debug:
+                    self.logger.debug(f"Generated email for {customer['email']}: {template_name}")
                 
             except Exception as e:
                 self.logger.error(f"Error processing customer {customer['email']}: {str(e)}")

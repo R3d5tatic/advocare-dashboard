@@ -220,11 +220,13 @@ with col3:
                 - Not enough time has passed since the last follow-up
                 """)
             elif result.get('status') == 'follow_up_executed':
-                st.success(f"Follow-ups executed successfully!")
-                # st.write(f"Total eligible customers: {result.get('total_eligible', 0)}")
-                st.write(f"Follow-up emails sent: {result.get('emails_sent', 0)}")
-                # if result.get('failed_emails'):
-                #     st.error(f"Failed to send {len(result['failed_emails'])} follow-up emails")
+                st.success(f"Follow-ups generated successfully!")
+                st.write(f"Follow-up emails generated: {result.get('emails_sent', 0)}")
+                
+                # Store generated emails in session state
+                if 'generated_emails' not in st.session_state:
+                    st.session_state['generated_emails'] = []
+                st.session_state['generated_emails'].extend(result.get('emails', []))
             else:
                 st.error(f"Error running follow-ups: {result.get('error', 'Unknown error')}")
             st.session_state["last_run_time"] = datetime.now()
@@ -235,7 +237,12 @@ if st.session_state.get("generated_emails"):
     
     # Display each generated email
     for idx, email_data in enumerate(st.session_state["generated_emails"]):
-        with st.expander(f"Email {idx + 1}: {email_data['to']} - {email_data['subject']}", expanded=False):
+        # Create a unique title that includes follow-up count if present
+        title = f"Email {idx + 1}: {email_data['to']} - {email_data['subject']}"
+        if 'follow_up_count' in email_data:
+            title = f"Follow-up #{email_data['follow_up_count']} - {title}"
+            
+        with st.expander(title, expanded=False):
             # Display email details
             st.markdown("### Email Details")
             st.markdown(f"**To:** {email_data['to'] if not st.session_state['test_mode'] else 'Test Email'}")
@@ -243,6 +250,8 @@ if st.session_state.get("generated_emails"):
             st.markdown(f"**Template:** {email_data.get('template', 'N/A')}")
             if 'follow_up_count' in email_data:
                 st.markdown(f"**Follow-up #:** {email_data['follow_up_count']}")
+            if 'campaign' in email_data:
+                st.markdown(f"**Campaign:** {email_data['campaign'].title()}")
             
             # Email content editor
             st.markdown("### Email Content")
@@ -270,12 +279,21 @@ if st.session_state.get("generated_emails"):
                         )
                         
                         if success:
-                            # Update customer history
-                            pipeline.customer_manager.update_email_history(
-                                email_data['to'],
-                                email_data.get('campaign', 'unknown'),
-                                email_data.get('template', 'unknown')
-                            )
+                            # Update customer history and follow-up sequence if needed
+                            if 'follow_up_count' in email_data:
+                                # This is a follow-up email
+                                pipeline.customer_manager.update_follow_up(
+                                    email_data['to'],
+                                    email_data['template']
+                                )
+                            else:
+                                # This is a regular campaign email
+                                pipeline.customer_manager.update_email_history(
+                                    email_data['to'],
+                                    email_data.get('campaign', 'unknown'),
+                                    email_data.get('template', 'unknown')
+                                )
+                            
                             # Remove sent email from list
                             st.session_state["generated_emails"].pop(idx)
                             # Wait before rerunning to ensure toast is seen
@@ -291,7 +309,7 @@ if st.session_state.get("generated_emails"):
                     st.toast("🗑️ Email removed from preview", icon="🗑️")
                     st.session_state["generated_emails"].pop(idx)
                     # Wait before rerunning to ensure toast is seen
-                    time.sleep(1.5)
+                    time.sleep(1)
                     st.rerun()
 else:
     st.info("Run a campaign or follow-up operation to generate emails for preview")
