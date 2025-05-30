@@ -8,8 +8,7 @@ pages = [
     st.Page("pages/home.py", title="Home", icon="🏠"),
     st.Page("pages/scraping.py", title="Scraping", icon="⛏️"),
     st.Page("pages/email.py", title="Email Automation", icon="📧"),
-    st.Page("pages/social_media.py", title="Social Media", icon="📱"),
-    st.Page("pages/settings.py", title="Settings", icon="⚙️"),
+    st.Page("pages/social_media.py", title="Social Media", icon="🎥"),
 ]
 
 pg = st.navigation(pages)
