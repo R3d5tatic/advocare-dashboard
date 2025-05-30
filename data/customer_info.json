@@ -2299,8 +2299,8 @@
     {
       "email": "trdrose@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Kirby, Tammy",
       "customerType": "PC",
       "total_orders": 3.0,
@@ -2309,15 +2309,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-05-17",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "kevinwendyklein@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Klein, Wendy",
       "customerType": null,
       "total_orders": null,
@@ -2326,15 +2356,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": null,
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "New"
     },
     {
       "email": "margueritescabinllc@alpinecom.net",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "KOOPMAN, JOANNE",
       "customerType": "PC",
       "total_orders": 2.0,
@@ -2343,15 +2403,41 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-03-01",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "dilang@alliancecom.net",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Langenhorst, Jody",
       "customerType": "PC",
       "total_orders": 2.0,
@@ -2360,15 +2446,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-03-21",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "michelle.lanning@itt.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "LANNING, MICHELLE",
       "customerType": "PC",
       "total_orders": 2.0,
@@ -2377,15 +2493,41 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-02-03",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "lynn.lanter@yahoo.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Lanter, Lynn",
       "customerType": "PC",
       "total_orders": 2.0,
@@ -2394,15 +2536,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-03-30",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "alerch39@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "LERCH, ALI",
       "customerType": "RETAIL",
       "total_orders": 1.0,
@@ -2411,15 +2583,45 @@
       "currentPurchasePeriodVolume": null,
       "nextDiscountLevel": null,
       "lastOrderDate": "2025-04-12",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "brookemarie02@yahoo.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "LEWIS, BROOKE",
       "customerType": null,
       "total_orders": null,
@@ -2428,15 +2630,50 @@
       "currentPurchasePeriodVolume": null,
       "nextDiscountLevel": null,
       "lastOrderDate": null,
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        },
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "New"
     },
     {
       "email": "thedroidstoleafreighter@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Liles, Harper",
       "customerType": "PC",
       "total_orders": 1.0,
@@ -2445,15 +2682,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": null,
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "denverlohnes@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Lohnes, Denver",
       "customerType": "PC",
       "total_orders": 5.0,
@@ -2462,15 +2729,50 @@
       "currentPurchasePeriodVolume": null,
       "nextDiscountLevel": null,
       "lastOrderDate": "2025-04-27",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        },
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "claricelong1@yahoo.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Long, Clarice",
       "customerType": null,
       "total_orders": null,
@@ -2479,15 +2781,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": null,
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "New"
     },
     {
       "email": "roylmace@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "MACE, ROY",
       "customerType": "PC",
       "total_orders": 3.0,
@@ -2496,15 +2828,50 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 30.0,
       "lastOrderDate": "2025-05-19",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        },
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "c.martin1700@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "Martin, Callie",
       "customerType": "PC",
       "total_orders": 1.0,
@@ -2513,15 +2880,41 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-01-23",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "jillsunderwater@aol.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "MASTERS, JILL",
       "customerType": "PC",
       "total_orders": 1.0,
@@ -2530,15 +2923,41 @@
       "currentPurchasePeriodVolume": null,
       "nextDiscountLevel": null,
       "lastOrderDate": "2024-11-30",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "risacloud@gmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "MCCOWAN, RISA",
       "customerType": "PC",
       "total_orders": 1.0,
@@ -2547,15 +2966,41 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2024-11-30",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "lyneag@aol.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "MEYERS, LYNETTE",
       "customerType": "PC",
       "total_orders": 1.0,
@@ -2564,15 +3009,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-05-19",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "siemonsnr@hotmail.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Miller, Nikki",
       "customerType": "PC",
       "total_orders": 5.0,
@@ -2581,15 +3056,45 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-04-24",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {
       "email": "2500039944noreply@advocare.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "Miyake, Michio",
       "customerType": null,
       "total_orders": null,
@@ -2598,8 +3103,38 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": null,
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "New"
     },
     {
@@ -2639,8 +3174,8 @@
     {
       "email": "lindsey_11_marie@yahoo.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "dormant",
       "fullName": "Myres, Lindsey",
       "customerType": "PC",
       "total_orders": 1.0,
@@ -2649,8 +3184,34 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": "2025-02-02",
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "dormant",
+          "template": "intro_email.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "dormant",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 5,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 12,
+            "template": "follow_up_2"
+          }
+        ]
+      },
       "segment": "Active"
     },
     {

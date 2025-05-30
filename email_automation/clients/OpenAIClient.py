@@ -35,11 +35,16 @@ class OpenAIClient:
         self.debug = debug
         if debug:
             logging.basicConfig(
-                level=logging.DEBUG,
-                format='%(asctime)s - %(levelname)s - %(message)s'
+                level=logging.INFO,
+                format='%(asctime)s - [%(filename)s] - %(levelname)s - %(message)s'
             )
             self.logger = logging.getLogger(__name__)
-            self.logger.debug("Debug mode enabled")
+            # Disable OpenAI debug logging
+            logging.getLogger('openai').setLevel(logging.WARNING)
+            logging.getLogger('httpx').setLevel(logging.WARNING)
+            logging.getLogger('httpcore').setLevel(logging.WARNING)
+            logging.getLogger('urllib3').setLevel(logging.WARNING)
+            logging.getLogger('requests').setLevel(logging.WARNING)
         
         # Set up paths
         self.config_dir = self.base_dir / "email_automation" / "config"
@@ -126,8 +131,7 @@ class OpenAIClient:
             unfilled = re.findall(r"{{(.*?)}}", user_prompt)
             if unfilled:
                 if self.debug:
-                    self.logger.warning(f"The following placeholders were not filled: {unfilled}")
-                print(f"⚠️  Warning: The following placeholders were not filled: {unfilled}")
+                    self.logger.warning(f"Unfilled placeholders: {unfilled}")
 
             # Generate response
             response = self.client.chat.completions.create(
@@ -146,9 +150,7 @@ class OpenAIClient:
             result = response.choices[0].message.content.strip()
             
             if self.debug:
-                self.logger.debug(f"Generated personalization for {campaign_name} campaign")
-                self.logger.debug(f"Customer: {customer_data.get('first_name')} {customer_data.get('last_name')}")
-                self.logger.debug(f"Product: {customer_data.get('recommended_product')}")
+                self.logger.info(f"Generated personalization for {customer_data.get('first_name')} - {campaign_name}")
                 
             return result
             
@@ -156,7 +158,6 @@ class OpenAIClient:
             error_msg = f"Error generating personalization: {str(e)}"
             if self.debug:
                 self.logger.error(error_msg)
-            print(f"❌ {error_msg}")
             return "We're excited to have you as a customer and look forward to helping you achieve your health and wellness goals!"
 
 

@@ -21,10 +21,10 @@ class CustomerDataManager:
         if debug:
             logging.basicConfig(
                 level=logging.DEBUG,
-                format='%(asctime)s - %(levelname)s - %(message)s'
+                format='%(asctime)s - [%(filename)s] - %(levelname)s - %(message)s'
             )
             self.logger = logging.getLogger(__name__)
-            self.logger.debug("Debug mode enabled")
+            #self.logger.debug("[CustomerDataManager] Debug mode enabled")
         
         # Setup paths using path manager
         self.data_dir = path_manager.get_path("data")
@@ -32,11 +32,11 @@ class CustomerDataManager:
         self.historical_data_dir = self.data_dir / "historical_data"
         self.config_dir = path_manager.get_email_automation_path("config")
         
-        if self.debug:
-            self.logger.debug(f"Data directory: {self.data_dir}")
-            self.logger.debug(f"Customer info path: {self.customer_info_path}")
-            self.logger.debug(f"Historical data directory: {self.historical_data_dir}")
-            self.logger.debug(f"Config directory: {self.config_dir}")
+        # if self.debug:
+        #     self.logger.debug(f"Data directory: {self.data_dir}")
+        #     self.logger.debug(f"Customer info path: {self.customer_info_path}")
+        #     self.logger.debug(f"Historical data directory: {self.historical_data_dir}")
+        #     self.logger.debug(f"Config directory: {self.config_dir}")
         
         # Ensure directories exist
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -52,8 +52,8 @@ class CustomerDataManager:
         """Load automation configuration file."""
         config_path = self.config_dir / "automation_config.json"
         if config_path.exists():
-            if self.debug:
-                self.logger.debug(f"Loading automation config from {config_path}")
+            # if self.debug:
+            #     self.logger.debug(f"Loading automation config from {config_path}")
             with open(config_path, 'r') as f:
                 return json.load(f)
         if self.debug:
@@ -70,8 +70,8 @@ class CustomerDataManager:
     def _load_or_create_customer_info(self) -> Dict:
         """Load existing customer_info.json or create new one."""
         if self.customer_info_path.exists():
-            if self.debug:
-                self.logger.debug(f"Loading existing customer info from {self.customer_info_path}")
+            # if self.debug:
+            #     self.logger.debug(f"Loading existing customer info from {self.customer_info_path}")
             with open(self.customer_info_path, 'r') as f:
                 data = json.load(f)
                 if 'customers' not in data:

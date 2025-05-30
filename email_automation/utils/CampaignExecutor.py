@@ -30,10 +30,10 @@ class CampaignExecutor:
         if debug:
             logging.basicConfig(
                 level=logging.DEBUG,
-                format='%(asctime)s - %(levelname)s - %(message)s'
+                format='%(asctime)s - [%(filename)s] - %(levelname)s - %(message)s'
             )
             self.logger = logging.getLogger(__name__)
-            self.logger.debug("Debug mode enabled")
+            #self.logger.debug("[CampaignExecutor] Debug mode enabled")
             
         # Initialize components
         self.customer_manager = CustomerDataManager(debug=debug)
@@ -134,7 +134,11 @@ class CampaignExecutor:
                 
         elif campaign_name == 'level_up':
             # Customers close to next discount level
-            amount_to_next = float(customer.get('amountToNextDiscountLevel', 0))
+            amount_to_next = customer.get('amountToNextDiscountLevel')
+            if amount_to_next is None:
+                amount_to_next = 500.0  # Default value when null
+            else:
+                amount_to_next = float(amount_to_next)
             return amount_to_next <= campaign_config['amount_to_next_level_threshold']
             
         return False
@@ -151,67 +155,67 @@ class CampaignExecutor:
         Returns:
             dict: Results of the campaign execution
         """
-        try:
-            # Initialize template handler for this campaign
-            self.template_handler = EmailTemplate(campaign_name)
+        self.logger.info(f"Executing campaign: {campaign_name}")
+        
+        # Get eligible customers
+        eligible_customers = self.get_eligible_customers(campaign_name)
+        
+        if not eligible_customers:
+            self.logger.info(f"No eligible customers found for {campaign_name} campaign. This could be because:")
+            self.logger.info("1. No customers meet the campaign criteria")
+            self.logger.info("2. All eligible customers are in cooldown period")
+            self.logger.info("3. All eligible customers have reached their email limit")
+            return {"status": "no_eligible_customers", "message": "No customers met the eligibility criteria for this campaign"}
             
-            # Get eligible customers
-            eligible_customers = self.get_eligible_customers(campaign_name)
-            total_eligible = len(eligible_customers)
-            
-            if total_eligible == 0:
-                return {
-                    'status': 'no_eligible_customers',
-                    'total_eligible': 0,
-                    'emails_sent': 0
-                }
-            
-            # Apply email limit if specified
-            if email_limit is not None:
-                if email_limit <= 0:
-                    return {
-                        'status': 'invalid_email_limit',
-                        'error': 'Email limit must be greater than 0',
-                        'total_eligible': total_eligible,
-                        'emails_sent': 0
-                    }
-                eligible_customers = eligible_customers[:email_limit]
-            
-            # Send emails
-            emails_sent = 0
-            failed_emails = 0
-            generated_emails = []
-            
-            for customer in eligible_customers:
+        # Apply email limit if specified
+        if email_limit:
+            eligible_customers = eligible_customers[:email_limit]
+        
+        # Initialize template handler for this campaign
+        self.template_handler = EmailTemplate(campaign_name)
+        
+        # Send emails
+        emails_sent = 0
+        failed_emails = []
+        generated_emails = []
+        
+        for customer in eligible_customers:
+            try:
+                # Generate email
+                template_name = self.template_handler.select_intro_template(customer)
+                template_data = self.template_handler.prepare_template_data(customer)
+                email = self.template_handler.generate_email(template_name, template_data)
+                
+                if not email or not email.get('body'):
+                    self.logger.error(f"Failed to generate email content for {customer['email']}")
+                    failed_emails.append(customer['email'])
+                    continue
+                
+                # Store generated email for preview
+                generated_emails.append({
+                    'to': customer['email'],
+                    'subject': email['subject'],
+                    'body': email['body'],
+                    'template': template_name,
+                    'campaign': campaign_name
+                })
+                
+                # Send email
+                if test_mode:
+                    # Use sender's email from SMTP config as test recipient
+                    recipient = self.smtp_client.config['sender']['email']
+                    if not recipient:
+                        self.logger.error("Sender email not configured in SMTP config")
+                        failed_emails.append(customer['email'])
+                        continue
+                else:
+                    recipient = customer['email']
+                    
                 try:
-                    # Check if we've hit the email limit
-                    if email_limit is not None and emails_sent >= email_limit:
-                        break
-                        
-                    # Generate email
-                    template_name = self.template_handler.select_intro_template(customer)
-                    template_data = self.template_handler.prepare_template_data(customer)
-                    email_content = self.template_handler.generate_email(template_name, template_data)
-                    
-                    # Store generated email for preview
-                    generated_emails.append({
-                        'to': customer['email'],
-                        'subject': f"Welcome to Advocare - {campaign_name.title()} Campaign",
-                        'body': email_content,
-                        'template': template_name,
-                        'campaign': campaign_name
-                    })
-                    
-                    # Send email
-                    if test_mode:
-                        recipient = self.automation_config['test_email']
-                    else:
-                        recipient = customer['email']
-                        
                     success = self.smtp_client.send_email(
                         recipient,
-                        f"Welcome to Advocare - {campaign_name.title()} Campaign",
-                        email_content
+                        email['subject'],
+                        email['body']
                     )
                     
                     if success:
@@ -223,28 +227,25 @@ class CampaignExecutor:
                             template_name
                         )
                     else:
-                        failed_emails += 1
-                    
+                        self.logger.error(f"Failed to send email to {customer['email']}")
+                        failed_emails.append(customer['email'])
                 except Exception as e:
                     self.logger.error(f"Error sending email to {customer['email']}: {str(e)}")
-                    failed_emails += 1
-                    continue
-            
-            return {
-                'status': 'campaign_executed',
-                'total_eligible': total_eligible,
-                'emails_sent': emails_sent,
-                'failed_emails': failed_emails,
-                'email_limit': email_limit,
-                'emails': generated_emails
-            }
-            
-        except Exception as e:
-            self.logger.error(f"Error executing campaign {campaign_name}: {str(e)}")
-            return {
-                'status': 'error',
-                'error': str(e)
-            }
+                    failed_emails.append(customer['email'])
+                
+            except Exception as e:
+                self.logger.error(f"Error processing customer {customer['email']}: {str(e)}")
+                failed_emails.append(customer['email'])
+                continue
+        
+        return {
+            'status': 'campaign_executed',
+            'total_eligible': len(eligible_customers),
+            'emails_sent': len(generated_emails),  # Count of successfully generated emails
+            'failed_emails': failed_emails,
+            'email_limit': email_limit,
+            'emails': generated_emails
+        }
 
 if __name__ == "__main__":
     # Test the campaign executor

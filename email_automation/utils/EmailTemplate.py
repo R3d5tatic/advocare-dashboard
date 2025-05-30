@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Dict, Optional
 from datetime import datetime
 from dotenv import load_dotenv
+import logging
 
 # Load environment variables from .env file
 load_dotenv()
@@ -60,7 +61,11 @@ class EmailTemplate:
         # Initialize personalization handler
         self.personalizer = EmailPersonalization(base_dir=base_dir)
 
-    def load_template(self, template_name: str, template_type: str = "email") -> str:
+        # Initialize logger
+        self.logger = logging.getLogger(__name__)
+        self.debug = os.getenv('DEBUG', 'False') == 'True'
+
+    def load_template(self, template_name: str, template_type: str = "email") -> Dict[str, str]:
         """
         Loads a template file from either email or prompt folder.
         
@@ -69,13 +74,32 @@ class EmailTemplate:
             template_type: Either 'email' or 'prompt'
             
         Returns:
-            Template content as string
+            Dictionary containing 'subject' and 'body' for email templates,
+            or just the content for prompt templates
         """
         folder = self.email_template_dir if template_type == "email" else self.prompt_template_dir
         path = folder / template_name
         if not path.exists():
             raise FileNotFoundError(f"Template not found: {path}")
-        return path.read_text(encoding="utf-8")
+            
+        content = path.read_text(encoding="utf-8")
+        
+        if template_type == "email":
+            # Split content into subject and body
+            parts = content.split('\n', 1)
+            if len(parts) != 2:
+                raise ValueError(f"Invalid email template format in {template_name}. Must start with 'Subject: '")
+                
+            subject = parts[0].strip()
+            if not subject.startswith('Subject: '):
+                raise ValueError(f"Invalid email template format in {template_name}. Must start with 'Subject: '")
+                
+            return {
+                'subject': subject[9:].strip(),  # Remove 'Subject: ' prefix
+                'body': parts[1].strip()
+            }
+        else:
+            return content
 
     def format_date(self, date_str: str) -> str:
         """Format date string to a more readable format."""
@@ -101,20 +125,47 @@ class EmailTemplate:
 
     def prepare_template_data(self, customer_data: Dict) -> Dict[str, str]:
         """Prepare and format template data from customer info."""
+        if self.debug:
+            self.logger.debug("\n=== Preparing Template Data ===")
+            self.logger.debug(f"Raw customer data: {json.dumps(customer_data, indent=2)}")
+        
         # Split name and handle empty cases
         name_parts = customer_data['fullName'].split(',')
         first_name = name_parts[0].strip() if name_parts else ""
         last_name = name_parts[1].strip() if len(name_parts) > 1 else ""
+        
+        if self.debug:
+            self.logger.debug(f"Processed name: first_name='{first_name}', last_name='{last_name}'")
 
         # Format dates
         last_order_date = self.format_date(customer_data.get('lastOrderDate', ''))
+        if self.debug:
+            self.logger.debug(f"Formatted last_order_date: {last_order_date}")
         
         # Format currency values
         amount_to_next = self.format_currency(customer_data.get('amountToNextDiscountLevel', 0))
+        if self.debug:
+            self.logger.debug(f"Formatted amount_to_next: {amount_to_next}")
 
         # Calculate current discount (5% less than next level)
-        next_discount_value = float(customer_data.get('nextDiscountLevel', 0))
+        next_discount_value = customer_data.get('nextDiscountLevel')
+        if next_discount_value is None:
+            next_discount_value = 25.0  # Default next discount level
+            if self.debug:
+                self.logger.debug("Using default next_discount_value: 25.0")
+        else:
+            try:
+                next_discount_value = float(next_discount_value)
+                if self.debug:
+                    self.logger.debug(f"Parsed next_discount_value: {next_discount_value}")
+            except (ValueError, TypeError):
+                next_discount_value = 25.0  # Default if conversion fails
+                if self.debug:
+                    self.logger.debug("Failed to parse next_discount_value, using default: 25.0")
+        
         current_discount = max(0, next_discount_value - 5)
+        if self.debug:
+            self.logger.debug(f"Calculated current_discount: {current_discount}")
 
         # Prepare base template data
         template_data = {
@@ -126,13 +177,26 @@ class EmailTemplate:
             'next_discount': f"{next_discount_value}%",
             'last_order_date': last_order_date,
             'your_name': self.config['contact_info']['name'],
-            'your_contact_info': f"Email: {self.config['contact_info']['email']} | Phone: {self.config['contact_info']['phone']}"
+            'your_contact_info': f"Email: {self.config['contact_info']['email']} | Phone: {self.config['contact_info']['phone']}",
+            # Add level-related variables
+            'current_level': f"{current_discount}%",
+            'next_level': f"{next_discount_value}%",
+            'discount': f"{current_discount}%",
+            # Add product-related variables
+            'top_product': customer_data.get('top_product', 'our products'),
+            'recommended_product': 'Spark Energy Drink'  # Default recommendation
         }
+        
+        if self.debug:
+            self.logger.debug("\nFinal template data:")
+            self.logger.debug(json.dumps(template_data, indent=2))
             
         # Generate personalized content
         try:
             ai_recommendation = self.personalizer.generate_personalization(template_data, self.campaign_path.name)
             template_data['ai_product_recommendation'] = ai_recommendation
+            if self.debug:
+                self.logger.debug(f"\nGenerated AI recommendation: {ai_recommendation}")
         except Exception as e:
             print(f"⚠️  Warning: Could not generate AI recommendation: {e}")
             template_data['ai_product_recommendation'] = "We're excited to have you as a customer and look forward to helping you achieve your health and wellness goals!"
@@ -151,13 +215,30 @@ class EmailTemplate:
         Returns:
             Filled template as string
         """
+        if self.debug:
+            self.logger.debug("\n=== Filling Template ===")
+            self.logger.debug("Original template:")
+            self.logger.debug(template_text)
+            self.logger.debug("\nReplacement data:")
+            self.logger.debug(json.dumps(data, indent=2))
+            
+        result = template_text
         for key, value in data.items():
             # Convert None to empty string and ensure string type
             safe_value = str(value) if value is not None else ""
-            template_text = template_text.replace(f"{{{{{key}}}}}", safe_value)
-        return template_text
+            placeholder = f"{{{{{key}}}}}"
+            if placeholder in result:
+                result = result.replace(placeholder, safe_value)
+                if self.debug:
+                    self.logger.debug(f"Replaced {placeholder} with '{safe_value}'")
+                    
+        if self.debug:
+            self.logger.debug("\nFinal filled template:")
+            self.logger.debug(result)
+            
+        return result
 
-    def generate_email(self, template_name: str, data: Dict[str, str], template_type: str = "email") -> str:
+    def generate_email(self, template_name: str, data: Dict[str, str], template_type: str = "email") -> Dict[str, str]:
         """
         Loads and fills a template with the provided data.
         
@@ -167,10 +248,18 @@ class EmailTemplate:
             template_type: Either 'email' or 'prompt'
             
         Returns:
-            Generated email content as string
+            For email templates: Dictionary with 'subject' and 'body'
+            For prompt templates: Generated content as string
         """
         template = self.load_template(template_name, template_type)
-        return self.fill_template(template, data)
+        
+        if template_type == "email":
+            return {
+                'subject': self.fill_template(template['subject'], data),
+                'body': self.fill_template(template['body'], data)
+            }
+        else:
+            return self.fill_template(template, data)
 
     def get_available_templates(self, template_type: str = "email") -> list:
         """
@@ -245,11 +334,13 @@ if __name__ == "__main__":
             
             # Generate intro email
             try:
-                email_content = template_handler.generate_email(intro_template, template_data)
+                email = template_handler.generate_email(intro_template, template_data)
                 print(f"\n✅ Successfully generated intro email")
                 print("\n📝 Email Content Preview:")
                 print("-" * 50)
-                print(email_content)
+                print(f"Subject: {email['subject']}")
+                print("-" * 50)
+                print(email['body'])
                 print("-" * 50)
             except FileNotFoundError as e:
                 print(f"❌ Error with intro email template: {e}")
@@ -257,8 +348,12 @@ if __name__ == "__main__":
             # Generate follow-up emails
             for i in range(1, 3):
                 try:
-                    follow_up_content = template_handler.generate_email(f'follow_up_{i}.txt', template_data)
-                    print(f"✅ Successfully generated follow-up {i}")
+                    follow_up = template_handler.generate_email(f'follow_up_{i}.txt', template_data)
+                    print(f"\n✅ Successfully generated follow-up {i}")
+                    print(f"Subject: {follow_up['subject']}")
+                    print("-" * 50)
+                    print(follow_up['body'])
+                    print("-" * 50)
                 except FileNotFoundError:
                     print(f"ℹ️ Follow-up {i} template not found (this may be expected)")
                     

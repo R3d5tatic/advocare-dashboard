@@ -93,7 +93,11 @@ class EmailPersonalization:
             last_order_date = "recently"
         
         # Calculate current discount level (5% less than next level)
-        next_discount = float(customer_data.get('nextDiscountLevel', 0))
+        next_discount = customer_data.get('nextDiscountLevel')
+        if next_discount is None:
+            next_discount = 25.0  # Default next discount level
+        else:
+            next_discount = float(next_discount)
         current_discount = max(0, next_discount - 5)
         
         # Format currency values

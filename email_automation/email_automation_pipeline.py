@@ -35,10 +35,10 @@ class EmailAutomationPipeline:
         if debug:
             logging.basicConfig(
                 level=logging.DEBUG,
-                format='%(asctime)s - %(levelname)s - %(message)s'
+                format='%(asctime)s - [%(filename)s] - %(levelname)s - %(message)s'
             )
             self.logger = logging.getLogger(__name__)
-            self.logger.debug("Debug mode enabled")
+            #self.logger.debug("[Pipeline]Debug mode enabled")
             
         # Initialize components
         self.customer_manager = CustomerDataManager(debug=debug)
@@ -46,71 +46,74 @@ class EmailAutomationPipeline:
         self.follow_up_executor = FollowUpExecutor(debug=debug)
         self.smtp_client = SMTPClient(disable_delay=True)  # Disable delay for testing
         
-    def run_all(self, test_mode: bool = True) -> Dict:
+    def run_all(self, test_mode: bool = True, email_limit: Optional[int] = None) -> Dict:
         """
         Run both campaigns and follow-ups for all eligible customers.
         
         Args:
             test_mode: If True, only sends to test email address
+            email_limit: Maximum number of emails to send per campaign
             
         Returns:
             Dict with execution results
         """
         if self.debug:
-            self.logger.debug("Running all operations (campaigns + follow-ups)")
+            self.logger.debug(f"Running all operations with test_mode={test_mode}, email_limit={email_limit}")
             
         # Run campaigns first
-        campaign_results = self.run_campaigns(test_mode=test_mode)
+        campaign_results = self.run_campaigns(test_mode=test_mode, email_limit=email_limit)
         
         # Then run follow-ups
-        follow_up_results = self.run_follow_ups(test_mode=test_mode)
+        follow_up_results = self.run_follow_ups(test_mode=test_mode, email_limit=email_limit)
         
         return {
             'campaign_results': campaign_results,
             'follow_up_results': follow_up_results
         }
         
-    def run_campaigns(self, campaign_name: Optional[str] = None, test_mode: bool = True) -> Dict:
+    def run_campaigns(self, campaign_name: Optional[str] = None, test_mode: bool = True, email_limit: Optional[int] = None) -> Dict:
         """
         Run campaigns for eligible customers.
         
         Args:
             campaign_name: Optional campaign name to run
             test_mode: If True, only sends to test email address
+            email_limit: Maximum number of emails to send per campaign
             
         Returns:
             Dict with execution results
         """
         if self.debug:
-            self.logger.debug(f"Running campaigns: {campaign_name or 'all'}")
+            self.logger.debug(f"Running campaigns: {campaign_name or 'all'} with test_mode={test_mode}, email_limit={email_limit}")
             
         if campaign_name:
             # Run specific campaign
-            return self.campaign_executor.execute_campaign(campaign_name, test_mode)
+            return self.campaign_executor.execute_campaign(campaign_name, test_mode, email_limit)
         else:
             # Run all campaigns
             results = {}
             for campaign in ['new', 'dormant', 'level_up']:
                 if self.debug:
                     self.logger.debug(f"Running campaign: {campaign}")
-                results[campaign] = self.campaign_executor.execute_campaign(campaign, test_mode)
+                results[campaign] = self.campaign_executor.execute_campaign(campaign, test_mode, email_limit)
             return results
             
-    def run_follow_ups(self, campaign_name: Optional[str] = None, test_mode: bool = True) -> Dict:
+    def run_follow_ups(self, campaign_name: Optional[str] = None, test_mode: bool = True, email_limit: Optional[int] = None) -> Dict:
         """
         Run follow-ups for eligible customers.
         
         Args:
             campaign_name: Optional campaign name to run follow-ups for
             test_mode: If True, only sends to test email address
+            email_limit: Maximum number of emails to send per campaign
             
         Returns:
             Dict with execution results
         """
         if self.debug:
-            self.logger.debug(f"Running follow-ups: {campaign_name or 'all'}")
+            self.logger.debug(f"Running follow-ups: {campaign_name or 'all'} with test_mode={test_mode}, email_limit={email_limit}")
             
-        return self.follow_up_executor.execute_follow_ups(campaign_name, test_mode)
+        return self.follow_up_executor.execute_follow_up(campaign_name, test_mode, email_limit)
 
 def main():
     parser = argparse.ArgumentParser(description='Email Automation Pipeline')
@@ -122,6 +125,8 @@ def main():
                       help='Run in production mode (default: test mode)')
     parser.add_argument('--debug', action='store_true',
                       help='Enable debug logging')
+    parser.add_argument('--email-limit', type=int,
+                      help='Maximum number of emails to send per campaign')
     args = parser.parse_args()
     
     # Initialize pipeline
@@ -132,17 +137,18 @@ def main():
     
     # Run pipeline based on arguments
     if args.mode == 'all':
-        results = pipeline.run_all(test_mode)
+        results = pipeline.run_all(test_mode, args.email_limit)
     elif args.mode == 'campaigns':
-        results = pipeline.run_campaigns(args.campaign, test_mode)
+        results = pipeline.run_campaigns(args.campaign, test_mode, args.email_limit)
     else:  # follow-ups
-        results = pipeline.run_follow_ups(args.campaign, test_mode)
+        results = pipeline.run_follow_ups(args.campaign, test_mode, args.email_limit)
         
     # Print results
     print("\n📊 Pipeline Results:")
     print(f"Mode: {args.mode}")
     print(f"Campaign: {args.campaign or 'all'}")
     print(f"Test Mode: {test_mode}")
+    print(f"Email Limit: {args.email_limit}")
     print("\nResults:")
     print(results)
 

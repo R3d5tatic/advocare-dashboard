@@ -28,10 +28,10 @@ class FollowUpExecutor:
         if debug:
             logging.basicConfig(
                 level=logging.DEBUG,
-                format='%(asctime)s - %(levelname)s - %(message)s'
+                format='%(asctime)s - [%(filename)s] - %(levelname)s - %(message)s'
             )
             self.logger = logging.getLogger(__name__)
-            self.logger.debug("Debug mode enabled")
+            #self.logger.debug("[FollowUpExecutor] Debug mode enabled")
             
         # Initialize components
         self.customer_manager = CustomerDataManager(debug=debug)
@@ -132,6 +132,44 @@ class FollowUpExecutor:
         Returns:
             dict: Results of the follow-up execution
         """
+        self.logger.info(f"Executing follow-ups for campaign: {campaign_name}")
+        
+        # Initialize template handler for this campaign
+        self.template_handler = EmailTemplate(campaign_name)
+        
+        # Get customers who need follow-up
+        follow_up_customers = self.get_follow_up_customers(campaign_name)
+        total_eligible = len(follow_up_customers)
+        
+        if self.debug:
+            self.logger.debug(f"Found {total_eligible} customers needing follow-ups for {campaign_name}")
+        
+        if total_eligible == 0:
+            self.logger.info(f"No follow-ups needed for {campaign_name} campaign. This could be because:")
+            self.logger.info("1. No customers are in an active follow-up sequence")
+            self.logger.info("2. All customers have completed their follow-up sequences")
+            self.logger.info("3. Not enough time has passed since the last follow-up")
+            return {
+                'status': 'no_follow_up_needed',
+                'message': 'No customers need follow-up emails at this time',
+                'total_eligible': 0,
+                'emails_sent': 0
+            }
+        
+        # Apply email limit if specified
+        if email_limit is not None:
+            if email_limit <= 0:
+                return {
+                    'status': 'invalid_email_limit',
+                    'error': 'Email limit must be greater than 0',
+                    'total_eligible': total_eligible,
+                    'emails_sent': 0
+                }
+            follow_up_customers = follow_up_customers[:email_limit]
+        
+        # Send follow-up emails
+        emails_sent = 0
+        failed_emails = 0
         try:
             # Initialize template handler for this campaign
             self.template_handler = EmailTemplate(campaign_name)
@@ -139,6 +177,9 @@ class FollowUpExecutor:
             # Get customers who need follow-up
             follow_up_customers = self.get_follow_up_customers(campaign_name)
             total_eligible = len(follow_up_customers)
+            
+            if self.debug:
+                self.logger.debug(f"Found {total_eligible} customers needing follow-ups for {campaign_name}")
             
             if total_eligible == 0:
                 return {
@@ -178,20 +219,27 @@ class FollowUpExecutor:
                     if follow_up_count >= len(sequence):
                         continue
                         
-                    template = sequence[follow_up_count]['template']
+                    template_name = f"follow_up_{follow_up_count + 1}.txt"
+                    
+                    if self.debug:
+                        self.logger.debug(f"Generating follow-up {follow_up_count + 1} for {customer['email']} using template {template_name}")
                     
                     # Generate follow-up email
                     template_data = self.template_handler.prepare_template_data(customer)
-                    email_content = self.template_handler.generate_email(template, template_data)
+                    email = self.template_handler.generate_email(template_name, template_data)
                     
                     # Store generated email for preview
                     generated_emails.append({
                         'to': customer['email'],
-                        'subject': f"Follow-up: Advocare {campaign_name.title()} Campaign",
-                        'body': email_content,
-                        'template': template,
-                        'campaign': campaign_name
+                        'subject': email['subject'],
+                        'body': email['body'],
+                        'template': template_name,
+                        'campaign': campaign_name,
+                        'follow_up_count': follow_up_count + 1
                     })
+                    
+                    if self.debug:
+                        self.logger.debug(f"Generated email for {customer['email']}: {template_name}")
                     
                     # Send email
                     if test_mode:
@@ -201,8 +249,8 @@ class FollowUpExecutor:
                         
                     success = self.smtp_client.send_email(
                         recipient,
-                        f"Follow-up: Advocare {campaign_name.title()} Campaign",
-                        email_content
+                        email['subject'],
+                        email['body']
                     )
                     
                     if success:
@@ -210,13 +258,14 @@ class FollowUpExecutor:
                         # Update follow-up sequence
                         self.customer_manager.update_follow_up(
                             customer['email'],
-                            template
+                            template_name
                         )
                     else:
                         failed_emails += 1
                     
                 except Exception as e:
-                    self.logger.error(f"Error sending follow-up to {customer['email']}: {str(e)}")
+                    if self.debug:
+                        self.logger.error(f"Error generating follow-up for {customer['email']}: {str(e)}")
                     failed_emails += 1
                     continue
             
@@ -230,7 +279,8 @@ class FollowUpExecutor:
             }
             
         except Exception as e:
-            self.logger.error(f"Error executing follow-up for {campaign_name}: {str(e)}")
+            if self.debug:
+                self.logger.error(f"Error executing follow-up for {campaign_name}: {str(e)}")
             return {
                 'status': 'error',
                 'error': str(e)

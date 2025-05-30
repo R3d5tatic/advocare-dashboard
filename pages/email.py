@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 import json
 from datetime import datetime
+import logging
+import time  # Add this import
 
 from utils.path_manager import path_manager
 from email_automation.email_automation_pipeline import EmailAutomationPipeline
@@ -13,6 +15,22 @@ from utils.env_state_manager import initialize_session_state, save_session_state
 
 # Initialize session state
 initialize_session_state()
+
+# Setup logging
+logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s - [%(filename)s] - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+# Disable unnecessary logs
+logging.getLogger('openai').setLevel(logging.WARNING)
+logging.getLogger('httpx').setLevel(logging.WARNING)
+logging.getLogger('httpcore').setLevel(logging.WARNING)
+logging.getLogger('urllib3').setLevel(logging.WARNING)
+logging.getLogger('requests').setLevel(logging.WARNING)
+logging.getLogger('smtplib').setLevel(logging.WARNING)
+logging.getLogger('email').setLevel(logging.WARNING)
 
 # Helper: logger
 def make_step_logger():
@@ -69,32 +87,43 @@ st.title("📧 Email Automation")
 # === Settings ===
 with st.expander("⚙️ Email Settings", expanded=False):
     # Test/Production mode
-    st.session_state["test_mode"] = st.toggle(
+    test_mode = st.toggle(
         "Test Mode", 
         value=st.session_state.get("test_mode", True),
         help="When enabled, emails will be sent to the test email address"
     )
+    if test_mode != st.session_state.get("test_mode"):
+        logger.debug(f"Test mode changed to: {test_mode}")
+        st.session_state["test_mode"] = test_mode
     
     # Email limit settings
-    st.session_state["email_limit"] = st.number_input(
+    email_limit = st.number_input(
         "Email Limit per Campaign",
         min_value=1,
         max_value=50,
         value=st.session_state.get("email_limit", 5),
         help="Maximum number of emails to generate per campaign run"
     )
+    if email_limit != st.session_state.get("email_limit"):
+        logger.debug(f"Email limit changed to: {email_limit}")
+        st.session_state["email_limit"] = email_limit
     
     # Campaign selection
-    st.session_state["selected_campaign"] = st.selectbox(
+    selected_campaign = st.selectbox(
         "Select Campaign",
         ["All Campaigns", "New", "Dormant", "Level Up"],
         index=st.session_state.get("selected_campaign_index", 0),
         help="Choose a specific campaign or run all campaigns"
     )
+    if selected_campaign != st.session_state.get("selected_campaign"):
+        logger.debug(f"Selected campaign changed to: {selected_campaign}")
+        st.session_state["selected_campaign"] = selected_campaign
+        st.session_state["selected_campaign_index"] = ["All Campaigns", "New", "Dormant", "Level Up"].index(selected_campaign)
     
     # Save Button
     if st.button("💾 Save Settings"):
         save_session_state_to_env()
+        logger.debug("Settings saved to environment")
         st.success("✅ Settings saved!")
 
 # === Operations Section ===
@@ -117,152 +146,167 @@ campaign_map = {
 }
 selected_campaign = campaign_map[st.session_state["selected_campaign"]]
 
+# Initialize generated_emails in session state if not present
+if "generated_emails" not in st.session_state:
+    st.session_state["generated_emails"] = []
+
 with col1:
     if st.button("🚀 Run All", use_container_width=True):
+        logger.debug(f"Running all campaigns with settings: test_mode={st.session_state['test_mode']}, email_limit={st.session_state['email_limit']}")
         with st.spinner("Generating emails..."):
-            results = pipeline.run_all(test_mode=st.session_state["test_mode"])
-            st.session_state["generated_emails"] = results
+            results = pipeline.run_all(
+                test_mode=st.session_state["test_mode"],
+                email_limit=st.session_state["email_limit"]
+            )
+            # Extract emails from results
+            if isinstance(results, dict):
+                if "campaign_results" in results:
+                    for campaign, result in results["campaign_results"].items():
+                        if result.get("status") == "campaign_executed":
+                            st.session_state["generated_emails"].extend(result.get("emails", []))
+                if "follow_up_results" in results:
+                    if isinstance(results["follow_up_results"], dict):
+                        if results["follow_up_results"].get("status") == "follow_up_executed":
+                            st.session_state["generated_emails"].extend(results["follow_up_results"].get("emails", []))
             st.session_state["last_run_time"] = datetime.now()
-            st.experimental_rerun()
 
 with col2:
     if st.button("📨 Run Campaigns", use_container_width=True):
-        with st.spinner("Generating campaign emails..."):
-            results = pipeline.run_campaigns(selected_campaign, test_mode=st.session_state["test_mode"])
-            st.session_state["generated_emails"] = results
+        logger.debug(f"Running campaign '{selected_campaign}' with settings: test_mode={st.session_state['test_mode']}, email_limit={st.session_state['email_limit']}")
+        with st.spinner("Running campaign..."):
+            result = pipeline.run_campaigns(
+                campaign_name=selected_campaign,
+                test_mode=st.session_state["test_mode"],
+                email_limit=st.session_state["email_limit"]
+            )
+            
+            if result.get('status') == 'no_eligible_customers':
+                st.warning("No eligible customers found for this campaign. This could be because:")
+                st.markdown("""
+                - No customers meet the campaign criteria
+                - All eligible customers are in cooldown period
+                - All eligible customers have reached their email limit
+                """)
+            elif result.get('status') == 'campaign_executed':
+                st.success("Campaign executed successfully! Please review the emails and send.")
+                # st.write(f"Total eligible customers: {result.get('total_eligible', 0)}")
+                st.write(f"Emails generated: {result.get('emails_sent', 0)}")
+                # if result.get('failed_emails'):
+                #     st.error(f"Failed to generate {len(result['failed_emails'])} emails")
+                
+                # Store generated emails in session state
+                if 'generated_emails' not in st.session_state:
+                    st.session_state['generated_emails'] = []
+                st.session_state['generated_emails'].extend(result.get('emails', []))
+            else:
+                st.error(f"Error running campaign: {result.get('error', 'Unknown error')}")
             st.session_state["last_run_time"] = datetime.now()
-            st.experimental_rerun()
 
 with col3:
     if st.button("📬 Run Follow-ups", use_container_width=True):
-        with st.spinner("Generating follow-up emails..."):
-            results = pipeline.run_follow_ups(selected_campaign, test_mode=st.session_state["test_mode"])
-            st.session_state["generated_emails"] = results
+        logger.debug(f"Running follow-ups for campaign '{selected_campaign}' with settings: test_mode={st.session_state['test_mode']}, email_limit={st.session_state['email_limit']}")
+        with st.spinner("Running follow-ups..."):
+            result = pipeline.run_follow_ups(
+                campaign_name=selected_campaign,
+                test_mode=st.session_state["test_mode"],
+                email_limit=st.session_state["email_limit"]
+            )
+            
+            if result.get('status') == 'no_follow_up_needed':
+                st.warning("No follow-ups needed at this time. This could be because:")
+                st.markdown("""
+                - No customers are in an active follow-up sequence
+                - All customers have completed their follow-up sequences
+                - Not enough time has passed since the last follow-up
+                """)
+            elif result.get('status') == 'follow_up_executed':
+                st.success(f"Follow-ups executed successfully!")
+                # st.write(f"Total eligible customers: {result.get('total_eligible', 0)}")
+                st.write(f"Follow-up emails sent: {result.get('emails_sent', 0)}")
+                # if result.get('failed_emails'):
+                #     st.error(f"Failed to send {len(result['failed_emails'])} follow-up emails")
+            else:
+                st.error(f"Error running follow-ups: {result.get('error', 'Unknown error')}")
             st.session_state["last_run_time"] = datetime.now()
-            st.experimental_rerun()
 
 # === Preview & Verification Section ===
 if st.session_state.get("generated_emails"):
     st.subheader("📝 Email Preview & Verification")
     
-    # Get generated emails from results
-    generated_emails = []
-    if isinstance(st.session_state["generated_emails"], dict):
-        if "campaign_results" in st.session_state["generated_emails"]:
-            for campaign, result in st.session_state["generated_emails"]["campaign_results"].items():
-                if result.get("status") == "campaign_executed":
-                    generated_emails.extend(result.get("emails", []))
-        if "follow_up_results" in st.session_state["generated_emails"]:
-            for result in st.session_state["generated_emails"]["follow_up_results"]:
-                if result.get("status") == "follow_up_executed":
-                    generated_emails.extend(result.get("emails", []))
-    
-    if generated_emails:
-        # Select email to preview
-        email_options = {f"{email['to']} - {email['subject']}": email for email in generated_emails}
-        selected_email = st.selectbox(
-            "Select Email to Preview",
-            options=list(email_options.keys()),
-            help="Choose an email to preview and verify"
-        )
-        
-        if selected_email:
-            email_data = email_options[selected_email]
-            
+    # Display each generated email
+    for idx, email_data in enumerate(st.session_state["generated_emails"]):
+        with st.expander(f"Email {idx + 1}: {email_data['to']} - {email_data['subject']}", expanded=False):
             # Display email details
             st.markdown("### Email Details")
             st.markdown(f"**To:** {email_data['to'] if not st.session_state['test_mode'] else 'Test Email'}")
             st.markdown(f"**Subject:** {email_data['subject']}")
             st.markdown(f"**Template:** {email_data.get('template', 'N/A')}")
+            if 'follow_up_count' in email_data:
+                st.markdown(f"**Follow-up #:** {email_data['follow_up_count']}")
             
             # Email content editor
             st.markdown("### Email Content")
             edited_content = st.text_area(
                 "Edit email content",
                 value=email_data['body'],
-                height=400
+                height=400,
+                key=f"email_editor_{idx}"
             )
-            
-            # Preview the edited content
-            with st.expander("Preview Edited Email"):
-                st.markdown(edited_content)
             
             # Approval and send
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("✅ Approve & Send", use_container_width=True):
+                if st.button("✅ Approve & Send", key=f"send_{idx}", use_container_width=True):
                     try:
+                        # Show immediate feedback
+                        st.toast("📧 Sending email... Please check your inbox shortly!", icon="📧")
+                        
                         # Send the edited email
                         success = pipeline.smtp_client.send_email(
                             email_data['to'] if not st.session_state['test_mode'] else st.session_state.get('test_email'),
                             email_data['subject'],
-                            edited_content
+                            edited_content,
+                            test_mode=st.session_state['test_mode']
                         )
                         
                         if success:
-                            st.success("✅ Email sent successfully!")
                             # Update customer history
-                            pipeline.customer_manager.update_customer_history(
+                            pipeline.customer_manager.update_email_history(
                                 email_data['to'],
                                 email_data.get('campaign', 'unknown'),
                                 email_data.get('template', 'unknown')
                             )
+                            # Remove sent email from list
+                            st.session_state["generated_emails"].pop(idx)
+                            # Wait before rerunning to ensure toast is seen
+                            time.sleep(1)
+                            st.rerun()
                         else:
-                            st.error("❌ Failed to send email")
+                            st.toast("❌ Failed to send email", icon="❌")
                     except Exception as e:
-                        st.error(f"❌ Error sending email: {str(e)}")
+                        st.toast(f"❌ Error sending email: {str(e)}", icon="❌")
             
             with col2:
-                if st.button("🔄 Reset to Template", use_container_width=True):
-                    st.experimental_rerun()
-    else:
-        st.info("No emails were generated in the last run")
+                if st.button("🗑️ Remove", key=f"remove_{idx}", use_container_width=True):
+                    st.toast("🗑️ Email removed from preview", icon="🗑️")
+                    st.session_state["generated_emails"].pop(idx)
+                    # Wait before rerunning to ensure toast is seen
+                    time.sleep(1.5)
+                    st.rerun()
 else:
     st.info("Run a campaign or follow-up operation to generate emails for preview")
 
 # === Results Display ===
-if st.session_state.get("last_run_results"):
+if st.session_state.get("last_run_time"):
     st.header("📊 Results")
     st.caption(f"Last run: {st.session_state.last_run_time.strftime('%Y-%m-%d %H:%M:%S')}")
-    
-    results = st.session_state.last_run_results
-    
-    if isinstance(results, dict) and 'campaign_results' in results:
-        # All operations results
-        st.subheader("Campaign Results")
-        campaign_results = results['campaign_results']
-        if isinstance(campaign_results, dict):
-            for campaign, result in campaign_results.items():
-                st.markdown(f"### {campaign.title()} Campaign")
-                if result.get('status') == 'campaign_executed':
-                    st.success(f"✅ Sent {result.get('emails_sent', 0)} emails out of {result.get('total_eligible', 0)} eligible customers")
-                else:
-                    st.info(f"ℹ️ {result.get('status', 'No results')}")
-                st.json(result)
-        else:
-            st.json(campaign_results)
-        
-        st.subheader("Follow-up Results")
-        st.json(results['follow_up_results'])
-    else:
-        # Single operation results
-        if results.get('status') == 'campaign_executed':
-            st.success(f"✅ Sent {results.get('emails_sent', 0)} emails out of {results.get('total_eligible', 0)} eligible customers")
-        else:
-            st.info(f"ℹ️ {results.get('status', 'No results')}")
-        st.json(results)
-else:
-    st.info("No operations have been run yet. Use the buttons above to start.")
+    st.caption(f"Generated emails: {len(st.session_state.get('generated_emails', []))}")
 
 # === Debug Information ===
 with st.expander("🔍 Debug Information", expanded=False):
-    st.subheader("Current Configuration")
-    
-    # Load and display automation config
-    try:
-        config_path = path_manager.get_email_automation_path("config", "automation_config.json")
-        with open(config_path, "r") as f:
-            config = json.load(f)
-        st.json(config)
-    except Exception as e:
-        st.error(f"Error loading config: {str(e)}")
+    st.subheader("Current Settings")
+    st.json({
+        "test_mode": st.session_state.get("test_mode"),
+        "email_limit": st.session_state.get("email_limit"),
+        "selected_campaign": st.session_state.get("selected_campaign")
+    })
