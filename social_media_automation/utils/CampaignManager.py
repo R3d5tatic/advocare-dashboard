@@ -1,60 +1,169 @@
-from pathlib import Path
+import json
+import logging
+from social_media_automation.clients.OpenAIClient import OpenAIClient
+from .campaign_utils import build_prompt_from_template, save_campaigns, load_campaigns
+from utils.result import Result
 
-def create_campaign_folders(base_dir: Path, campaign_name: str):
-    """
-    Create the folder structure and default templates for a new campaign.
-    """
-    campaign_dir = base_dir / "social_media_automation" / "campaigns" / campaign_name
-    prompts_dir = campaign_dir / "prompts"
-    templates_dir = campaign_dir / "script_templates"
+class CampaignManager:
+    def __init__(self, debug: bool = False):
+        self.debug = debug
+        self.logger = logging.getLogger(__name__)
+        if debug:
+            logging.basicConfig(level=logging.DEBUG)
+        self.logger.debug("✅ CampaignManager initialized")
+        self.campaigns = load_campaigns()
+        self.client = OpenAIClient(debug=debug)
 
-    prompts_dir.mkdir(parents=True, exist_ok=True)
-    templates_dir.mkdir(parents=True, exist_ok=True)
+    def get_campaigns(self) -> Result:
+        return Result(True, data=self.campaigns)
 
-    # === Create default prompt template ===
-    prompt_file = prompts_dir / "video_transcript_prompt.txt"
-    if not prompt_file.exists():
+    def get_campaign(self, key: str) -> Result:
+        campaign = next((c for c in self.campaigns if c["key"] == key), None)
+        if campaign:
+            return Result(True, data=campaign)
+        return Result(False, error=f"Campaign '{key}' not found.")
+
+    def create_campaign(self, key: str, name: str, description: str) -> dict:
+        if any(c["key"] == key for c in self.campaigns):
+            return Result(success=False, error=f"Campaign '{key}' already exists.")
+
         default_prompt = """
-You are a social video content planner for AdvoCare Independent Distributors.
+    You are a social video content planner for AdvoCare Independent Distributors.
 
-Your task is to generate a short-form creator script and supporting social media post content. Always comply with the following strict compliance guidelines:
+    Your task is to generate a short-form creator script and supporting social media post content. Always comply with the following strict compliance guidelines:
 
----
+    ---
 
-⚠️ COMPLIANCE INSTRUCTIONS
+    ## Compliance Instructions
+    - DO NOT use or imply any medical claims.
+    - DO NOT mention weight loss guarantees or numbers.
+    - DO NOT use the following hashtags: #adhd, #add, #weightloss
+    - DO NOT make income or lifestyle claims.
+    - Always include: “I’m an AdvoCare Independent Distributor.”
 
-- DO NOT use or imply any medical claims.
-- DO NOT mention weight loss guarantees or numbers (e.g., "lose 10 lbs in 5 days").
-- DO NOT use the following hashtags: #adhd, #add, #bloodpressure, #coronavirus, #fatburner, #weightloss
-- DO NOT make any income or lifestyle claims (e.g., cars, vacations, "thanks to AdvoCare").
-- DO NOT suggest results without proper disclaimers.
-- Always include: “I’m an AdvoCare Independent Distributor.”
-- Be compliant with FTC and supplement advertising regulations.
+    ---
 
----
+    ## Video Script
+    - Introduce the product naturally.
+    - Write a 3–5 sentence script.
+    - End with a friendly CTA to check the distributor link.
 
-## Video Script
-- Write a short video script (3–5 sentences).
-- Introduce the product naturally.
-- End with a friendly CTA to check the distributor link.
-- Use the variables below where appropriate.
+    ## Visual Scene
+    - Describe the scene, energy, and lighting.
 
-## Visual Scene
-- Describe the setting, lighting, and tone of the video (e.g., casual kitchen, energetic gym, outdoor walk).
+    ## Instagram Caption
+    - Short catchy caption.
+    - 3–5 compliant hashtags including #distributor.
 
-## Instagram Caption
-- Short, catchy 1-line caption.
-- 3–5 hashtags (no blacklisted tags, include #distributor).
+    ## YouTube Metadata
+    - Title: Short and clickable.
+    - Description: 2–3 lines ending in CTA + hashtags.
 
-## YouTube Metadata
-- Title: Short and clickable.
-- Description: 2–3 sentence summary ending with CTA and hashtags.
+    ## Variables
+    - product_name: {{product_name}}
+    - persona: {{persona}}
+    - product_benefits: {{product_benefits}}
+    """.strip()
 
-## Variables
-- Product: {{product_name}}
-- Persona: {{persona}}
-- Benefit: {{product_benefit}}
-""".strip()
-        prompt_file.write_text(default_prompt, encoding="utf-8")
+        default_variables = {
+            "product_name": "Spark®",
+            "persona": "busy professionals",
+            "product_benefits": "Energy boost, mental focus, metabolism support"
+        }
 
-    return campaign_dir
+        new_campaign = {
+            "key": key,
+            "name": name,
+            "description": description,
+            "variables": default_variables,
+            "scripts": [],
+            "prompt_template": default_prompt
+        }
+
+        self.campaigns.append(new_campaign)
+        save_campaigns(self.campaigns)
+        return {"success": True, "campaign": new_campaign}
+
+    def delete_campaign(self, key: str) -> dict:
+        initial_count = len(self.campaigns)
+        self.campaigns = [c for c in self.campaigns if c["key"] != key]
+        save_campaigns(self.campaigns)
+        if len(self.campaigns) < initial_count:
+            return {"success": True}
+        return {"success": False, "error": f"Campaign '{key}' not found."}
+
+    # === Variable Management ===
+    def get_variables(self, key: str) -> Result:
+        result = self.get_campaign(key)
+        if result.success:
+            return Result(True, data=result.data.get("variables", {}))
+        return result
+
+    def update_variable(self, key: str, var_name: str, value: str) -> Result:
+        result = self.get_campaign(key)
+        if result.success:
+            result.data.setdefault("variables", {})[var_name] = value
+            save_campaigns(self.campaigns)
+            return Result(True, data={"updated": True})
+        return result
+
+    def delete_variable(self, key: str, var_name: str) -> Result:
+        result = self.get_campaign(key)
+        if result.success:
+            variables = result.data.get("variables", {})
+            if var_name in variables:
+                del variables[var_name]
+                save_campaigns(self.campaigns)
+                return Result(True, data={"deleted": True})
+            return Result(False, error=f"Variable '{var_name}' not found.")
+        return result
+
+    def save_variables(self, key: str, variables: dict) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(False, error=f"Campaign '{key}' not found.")
+        campaign["variables"] = variables
+        save_campaigns(self.campaigns)
+        return Result(success=True, data=variables)
+    
+    def execute_campaign(self, key: str, content_data: dict, filename: str = None, save: bool = True) -> Result:
+        try:
+            result = self.get_campaign(key)
+            if not result.success:
+                return result
+
+            campaign = result.data
+            prompt = build_prompt_from_template(campaign, content_data)
+            script = self.client.generate_script(key, prompt)
+
+            if save:
+                add_result = self.add_script(key, script, filename)
+                if not add_result.success:
+                    return add_result
+                return Result(True, data={"script": script, "saved_to": add_result.data["filename"]})
+
+            return Result(True, data={"script": script, "saved_to": "Not saved (test mode)"})
+
+        except Exception as e:
+            self.logger.exception("❌ Campaign execution failed")
+            return Result(False, error=f"❌ Campaign execution failed: {str(e)}")
+
+    # === Script Saving ===
+    def add_script(self, key: str, script_text: str, filename: str = None) -> Result:
+        from datetime import datetime
+        timestamp = datetime.utcnow().isoformat()
+        filename = filename or f"script_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
+
+        result = self.get_campaign(key)
+        if result.success:
+            campaign = result.data
+            campaign.setdefault("scripts", []).append({
+                "id": filename,
+                "filename": filename,
+                "content": script_text,
+                "created_at": timestamp
+            })
+            save_campaigns(self.campaigns)
+            return Result(True, data={"filename": filename, "timestamp": timestamp})
+
+        return result

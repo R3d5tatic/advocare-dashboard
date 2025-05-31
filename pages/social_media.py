@@ -1,208 +1,229 @@
 import streamlit as st
 import re
-import json
-from pathlib import Path
-from social_media_automation.utils.CampaignExecutor import CampaignExecutor
-from social_media_automation.utils.CampaignManager import create_campaign_folders
+from utils import products_state_manager as psm
+from social_media_automation.utils.CampaignManager import CampaignManager
+from social_media_automation.utils.ContentScriptManager import ContentScriptManager
+from social_media_automation.utils.campaign_utils import get_prompt, save_prompt, extract_variables, parse_prompt_sections, build_full_prompt
 
-def load_campaigns_with_display_names(config_path: Path) -> tuple[list[str], dict[str, str], dict[str, str]]:
-    with open(config_path, "r", encoding="utf-8") as f:
-        campaigns = json.load(f)
+st.title("🎥 Social Media Content Generator")
 
-    def format_campaign_name(key):
-        return " ".join(word.capitalize() for word in key.split("_"))
+# === Instantiate Managers
+campaign_manager = CampaignManager()
+if "selected_campaign_key" not in st.session_state:
+    st.session_state.selected_campaign_key = None
 
-    key_to_display = {k: format_campaign_name(k) for k in campaigns}
-    display_to_key = {v: k for k, v in key_to_display.items()}
-    return list(key_to_display.values()), key_to_display, display_to_key
+script_manager = ContentScriptManager()
+products = psm.load_products()
 
 def to_snake_case(text: str) -> str:
     text = text.strip().lower()
     text = re.sub(r"[^\w\s-]", "", text)
-    text = re.sub(r"[\s\-]+", "_", text)
-    return text
+    return re.sub(r"[\s\-]+", "_", text)
 
-st.title("🎥 Social Media Content Generator")
-
-product_config_path = Path("data/products.json")
-products = json.load(open(product_config_path))
-
-campaign_config_path = Path("social_media_automation/config/campaign_config.json")
-display_names, key_to_display, display_to_key = load_campaigns_with_display_names(campaign_config_path)
-
-# === Campaign Editor ===
+# === Campaign Editor
 with st.expander("🛠️ Campaign Editor"):
-    st.markdown("### ✏️ Prompt Template")
+    tabs = st.tabs(["➕ Create Campaign", "🛠 Edit Campaign"])
 
-    campaign_tabs = st.tabs(["➕ Create Campaign", "🛠 Edit Campaign"])
-    with campaign_tabs[0]:
-        raw_name = st.text_input("New Campaign Name", placeholder="e.g., New Campaign")
-        description = st.text_input("Short Description", placeholder="Explain what this campaign is for")
-
+    # Create
+    with tabs[0]:
+        new_name = st.text_input("Campaign Name", placeholder="e.g., Educational Push")
+        new_desc = st.text_input("Short Description", placeholder="Explain what this campaign is for")
         if st.button("Create Campaign"):
-            if raw_name:
-                snake_case_name = to_snake_case(raw_name)
-                with open(campaign_config_path, "r", encoding="utf-8") as f:
-                    campaign_config = json.load(f)
+            key = to_snake_case(new_name)
+            result = campaign_manager.create_campaign(key, new_name, new_desc)
+            if result.success:
+                st.success(f"✅ Campaign '{key}' created.")
+                st.rerun()
+            else:
+                st.warning(f"⚠️ {result.error}")
 
-                if snake_case_name in campaign_config:
-                    st.warning(f"⚠️ Campaign '{snake_case_name}' already exists.")
+    # Edit
+    with tabs[1]:
+        campaigns_result = campaign_manager.get_campaigns()
+        campaigns = campaigns_result.data if campaigns_result.success else []
+        if not campaigns:
+            st.info("No campaigns created yet.")
+        else:
+            options = [f"{c['key']} — {c['description']}" for c in campaigns]
+            selected = st.selectbox("Select Campaign", options)
+            campaign_key = selected.split(" — ")[0]
+            st.session_state.selected_campaign_key = campaign_key
+
+            if st.button("🗑️ Delete This Campaign", type="primary"):
+                result = campaign_manager.delete_campaign(campaign_key)
+                if result["success"]:
+                    st.warning(f"🗑️ Campaign '{campaign_key}' deleted.")
+                    st.rerun()
                 else:
-                    create_campaign_folders(Path.cwd(), snake_case_name)
-                    campaign_config[snake_case_name] = {"description": description or "No description provided"}
-                    with open(campaign_config_path, "w", encoding="utf-8") as f:
-                        json.dump(campaign_config, f, indent=2)
-                    st.success(f"✅ Campaign '{snake_case_name}' created and registered. Please refresh to edit it.")
+                    st.error(f"❌ Failed to delete campaign: {result['error']}")
 
-    with campaign_tabs[1]:
-        selected_display = st.selectbox("Select Campaign", display_names)
-        edit_campaign = display_to_key[selected_display]
+            prompt_result = get_prompt(campaigns, campaign_key)
+            if not prompt_result["success"]:
+                st.error(prompt_result["error"])
+                st.stop()
+            prompt = prompt_result["prompt"]
 
-        prompt_path = Path.cwd() / "social_media_automation" / "campaigns" / edit_campaign / "prompts" / "video_transcript_prompt.txt"
-        if prompt_path.exists():
-            prompt_text = prompt_path.read_text(encoding="utf-8")
+            section_tabs = st.tabs(["🔒 Compliance", "🎬 Script", "📱 Instagram", "📹 YouTube", "🧩 Variables"])
+            compliance_block, script_block, visual_block, instagram_block, youtube_block, _ = parse_prompt_sections(prompt)
 
-            # Attempt to split the prompt into sections
-            try:
-                compliance_block = prompt_text.split('---')[1].strip()
-                sections = prompt_text.split("##")
-                script_block = "##" + sections[1].strip() if len(sections) > 1 else ""
-                visual_block = "##" + sections[2].strip() if len(sections) > 2 else ""
-                instagram_block = "##" + sections[3].strip() if len(sections) > 3 else ""
-                youtube_block = "##" + sections[4].strip() if len(sections) > 4 else ""
-                variable_block = "##" + sections[5].strip() if len(sections) > 5 else ""
-            except Exception:
-                compliance_block = ""
-                script_block = visual_block = instagram_block = youtube_block = variable_block = ""
+            with section_tabs[0]:
+                updated_compliance = st.text_area("Compliance Instructions", compliance_block, height=180)
+            with section_tabs[1]:
+                updated_script = st.text_area("Script Section", script_block, height=180)
+            with section_tabs[2]:
+                updated_instagram = st.text_area("Instagram Block", instagram_block, height=120)
+            with section_tabs[3]:
+                updated_youtube = st.text_area("YouTube Metadata", youtube_block, height=120)
+            with section_tabs[4]:
+                # === Fetch variables safely using Result
+                vars_result = campaign_manager.get_variables(campaign_key)
+                if not vars_result.success:
+                    st.error(vars_result.error)
+                    st.stop()
+                variables = vars_result.data
 
-            st.subheader("🔒 Compliance Instructions")
-            updated_compliance = st.text_area("Compliance Block", compliance_block, height=180)
+                # === Extract used variables from prompt
+                used_vars = extract_variables(prompt)
+                missing_vars = [v for v in used_vars if v not in variables]
+                if missing_vars:
+                    st.warning(f"⚠️ Missing values for: {', '.join(missing_vars)}")
 
-            st.subheader("🎬 Video Script Format")
-            updated_script = st.text_area("Script Section", script_block, height=180)
+                # === Edit existing variables
+                updated_vars = {}
+                keys_to_remove = []
+                for k, v in variables.items():
+                    c1, c2, c3 = st.columns([3, 4, 1])
+                    with c1:
+                        new_k = st.text_input("Variable", k, key=f"{k}_key")
+                    with c2:
+                        new_v = st.text_input("Value", v, key=f"{k}_val")
+                    with c3:
+                        st.markdown("<div style='display:flex; align-items:center; height:100%; margin:auto;'>", unsafe_allow_html=True)
+                        if st.button("❌", key=f"{k}_delete"):
+                            delete_result = campaign_manager.delete_variable(campaign_key, k)
+                            if delete_result.success:
+                                st.warning(f"🗑️ Variable '{k}' deleted.")
+                                st.rerun()
+                            else:
+                                st.error(f"❌ {delete_result.error}")
+                        st.markdown("</div>", unsafe_allow_html=True)
+                    updated_vars[new_k] = new_v
 
-            st.subheader("📱 Instagram Section")
-            updated_instagram = st.text_area("Instagram Block", instagram_block, height=120)
+                # === Add new variable
+                st.markdown("#### ➕ Add Variable")
+                new_var_k = st.text_input("New Variable Name", key="new_var_k")
+                new_var_v = st.text_input("New Variable Value", key="new_var_v")
+                if st.button("Add Variable"):
+                    if new_var_k.strip():
+                        result = campaign_manager.update_variable(campaign_key, new_var_k.strip(), new_var_v.strip())
+                        if result.success:
+                            st.success(f"✅ Variable '{new_var_k}' added.")
+                            st.rerun()
+                        else:
+                            st.error(f"❌ {result.error}")
 
-            st.subheader("📹 YouTube Metadata")
-            updated_youtube = st.text_area("YouTube Block", youtube_block, height=120)
-
-            st.subheader("🧩 Variables")
-            updated_variables = st.text_area("Variables Block", variable_block, height=100)
-
-            # Save Button
-            if st.button("💾 Save Structured Prompt"):
-                final_prompt = (
-                    "You are a social video content planner for AdvoCare Independent Distributors.\n\n"
-                    "Your task is to generate a short-form creator script and supporting social media post content. Always comply with the following strict compliance guidelines:\n\n"
-                    "---\n\n"
-                    f"{updated_compliance.strip()}\n\n"
-                    "---\n\n"
-                    f"{updated_script.strip()}\n\n"
-                    f"{visual_block.strip()}\n\n"
-                    f"{updated_instagram.strip()}\n\n"
-                    f"{updated_youtube.strip()}\n\n"
-                    f"{updated_variables.strip()}"
+            if st.button("💾 Save Prompt"):
+                new_prompt = build_full_prompt(
+                    updated_compliance,
+                    updated_script,
+                    visual_block,
+                    updated_instagram,
+                    updated_youtube,
+                    variables
                 )
-                prompt_path.write_text(final_prompt.strip(), encoding="utf-8")
-                st.success("✅ Prompt saved successfully.")
-        else:
-            st.warning("⚠️ Prompt file not found. Create a campaign or upload it manually.")
 
-# === Add Product UI ===
-with st.expander("➕ Add a New Product"):
-    new_name = st.text_input("New Product Name")
-    new_benefit = st.text_area("New Product Benefit")
+                save_result = save_prompt(campaigns, campaign_key, new_prompt)
 
-    if st.button("Add Product"):
-        if new_name and all(p["name"] != new_name.strip() for p in products):
-            products.append({"name": new_name.strip(), "benefit": new_benefit.strip()})
-            with open(product_config_path, "w", encoding="utf-8") as f:
-                json.dump(products, f, indent=2)
-            st.success(f"✅ Product '{new_name}' added. Please reload the page to use it.")
-        else:
-            st.warning("⚠️ Product already exists or name is empty.")
+                if not save_result["success"]:
+                    st.error(save_result["error"])
+                else:
+                    st.success("✅ Prompt saved.")
+                    st.rerun()
 
+# === Script Generator
 st.divider()
-
 col1, col2 = st.columns(2)
 
-# === Script Generator ===
+# Left: Generator
 with col1:
-    with st.expander("📝 Content Generator"):
-        selected_display = st.selectbox("Select Campaign", display_names, key="campaign_selector")
-        campaign = display_to_key[selected_display]
+    with st.expander("📝 Generate Script"):
+        campaigns = campaign_manager.get_campaigns().data
+        if not campaigns:
+            st.info("Create a campaign first.")
+        else:
+            campaign_key = st.selectbox("Select Campaign", [c["key"] for c in campaigns], key="gen_campaign")
+            st.session_state.selected_campaign_key = campaign_key
+            product_names = [p["name"] for p in products]
+            product = st.selectbox("Product", product_names)
+            product_data = next((p for p in products if p["name"] == product), {})
+            persona = st.text_input("Who's this for?", "busy professionals")
+            filename = st.text_input("Save filename", value="video_tip_1")
+            test = st.checkbox("Test mode only", value=False)
 
-        product_names = [p["name"] for p in products]
-        selected_product_name = st.selectbox("Product", product_names)
-        product_entry = next((p for p in products if p["name"] == selected_product_name), {})
-        benefit = st.text_area("Key Benefit", product_entry.get("benefit", ""))
-        persona = st.text_input("Who's this for?", "busy professionals")
-
-        filename_input = st.text_input("Save filename (no extension)", value="custom_script")
-        test_mode = st.checkbox("Test mode only (don’t save)", value=False)
-
-# === View/Edit Saved Scripts ===
+# Right: Script Editor
 with col2:
-    with st.expander("📚 View/Edit Generated Scripts"):
-        campaign_path = Path.cwd() / "social_media_automation" / "campaigns" / campaign / "script_templates"
-        txt_files = list(campaign_path.glob("*.txt"))
-        selected_file = st.selectbox("Select a script", txt_files)
+    with st.expander("📚 Scripts"):
+        campaign_key = st.session_state.get("selected_campaign_key")
+        if not campaign_key:
+            st.warning("⚠️ Select a campaign first to view scripts.")
+        else:
+            scripts = script_manager.get_scripts(campaign_key).data
+            if not scripts:
+                st.info("No scripts yet.")
+            else:
+                options = [f"{s['id']} — {s['created_at']}" for s in scripts]
+                selected_script = st.selectbox("Select Script", options)
+                script_id = selected_script.split(" — ")[0]
+                script = next((s for s in scripts if s["id"] == script_id), None)
 
-        if selected_file:
-            script_content = selected_file.read_text(encoding="utf-8")
-            edited_script = st.text_area("✍️ Edit Script", script_content, height=300)
+                if script:
+                    edited = st.text_area("Edit Script", script["content"], height=300)
+                    if st.button("💾 Save Changes", key="save_script"):
+                        update_result = script_manager.update_script(campaign_key, script_id, edited)
+                        if update_result.success:
+                            st.success("✅ Script updated.")
+                        else:
+                            st.error(f"❌ {update_result.error}")
+                        st.rerun()
 
-            if st.button("💾 Save Changes"):
-                selected_file.write_text(edited_script.strip(), encoding="utf-8")
-                st.success("✅ Changes saved!")
+                    if st.button("🗑️ Delete Script", key="delete_script"):
+                        delete_result = script_manager.delete_script(campaign_key, script_id)
+                        if delete_result.success:
+                            st.warning("🗑️ Script deleted.")
+                        else:
+                            st.error(f"❌ {delete_result.error}")
+                        st.rerun()
 
-# === Script Generation ===
-status_placeholder = st.empty()
-col1, col2, col3 = st.columns(3)
-
+# === Trigger
 result = None
-with col2:
-    if st.button("🚀 Generate Script", use_container_width=True):
-        content_data = {
-            "product_name": selected_product_name,
-            "product_benefit": benefit,
-            "persona": persona
+status = st.empty()
+c1, c2, c3 = st.columns(3)
+
+with c2:
+    if st.button("🚀 Generate", use_container_width=True):
+        data = {
+            "product_name": product,
+            "persona": persona,
+            "product_benefits": product_data.get("benefits", [])
         }
+        status.markdown("🧠 Generating...")
+        result = campaign_manager.execute_campaign(campaign_key, data, filename, save=not test)
 
-        status_placeholder.markdown("🧠 **Planning script generation...**")
-        executor = CampaignExecutor(base_dir=Path.cwd(), debug=True)
-
-        status_placeholder.markdown("💬 **Generating script with OpenAI...**")
-        result = executor.execute_campaign(
-            campaign,
-            content_data,
-            filename=filename_input,
-            save=not test_mode
-        )
-
-# === Display Results ===
-if result is not None:
-    if result["success"]:
-        status_placeholder.success("✅ Script generated and saved!")
-        st.text_area("📄 Generated Script", result["script"], height=300)
-
-        # Copy + Go to Opus Buttons
-        col_dl, col_link = st.columns(2)
-        with col_dl:
-            st.download_button(
-                "📋 Copy Script (Download)",
-                data=result["script"],
-                file_name=f"{filename_input}.txt",
-                mime="text/plain"
-            )
-        with col_link:
+# === Display Result
+if result:
+    if result.success:
+        st.success("✅ Script generated.")
+        st.text_area("📄 Script", result.data["script"], height=300)
+        c1, c2 = st.columns(2)
+        with c1:
+            st.download_button("📥 Download", result.data["script"], file_name=f"{filename}.txt", mime="text/plain")
+        with c2:
             st.markdown("""
-            <a href="https://www.opus.pro" target="_blank">
-                <button style="width:100%; padding:0.5rem 1rem; font-size:16px; background-color:#f37a2b; color:white; border:none; border-radius:4px;">
-                    🚀 Go to Opus Clip
-                </button>
-            </a>
+                <a href="https://www.opus.pro" target="_blank">
+                    <button style="width:100%; padding:0.5rem 1rem; font-size:16px; background-color:#f37a2b; color:white; border:none; border-radius:4px;">
+                        🚀 Go to Opus Clip
+                    </button>
+                </a>
             """, unsafe_allow_html=True)
     else:
-        status_placeholder.error(result["error"])
+        status.error(result.error)
