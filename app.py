@@ -1,13 +1,23 @@
 import streamlit as st
 import streamlit_authenticator as stauth
+import yaml
+
+from yaml.loader import SafeLoader
 from datetime import datetime
 from pathlib import Path
 
 # === Streamlit config
 st.set_page_config(page_title="AdvoCare Dashboard", layout="wide")
 
-# === Load config from secrets TOML
-config = st.secrets
+# === Load Auth Config
+# Only for local dev
+if not st.secrets.load_if_toml_exists():
+    print("Loading local secrets...")
+    with open("secrets/config.yml") as file:
+        config = yaml.load(file, Loader=SafeLoader)
+else:
+    print("Loading Streamlit secrets...")
+    config = st.secrets
 
 # === Set up authentication
 authenticator = stauth.Authenticate(

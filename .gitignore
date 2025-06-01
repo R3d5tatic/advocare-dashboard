@@ -31,4 +31,4 @@ social_media_automation/data/
 *_thumb_*
 
 # secrets
-*.streamlit
+*secrets

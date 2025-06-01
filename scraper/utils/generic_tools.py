@@ -1,7 +1,6 @@
 import os
 import time
 import re
-import undetected_chromedriver as uc
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -9,7 +8,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
-from .stealth_tools import random_human_delay, get_random_user_agent, get_random_viewport, setup_driver
+from .stealth_tools import random_human_delay, setup_driver
 
 ## NAVIGATION UTILS ##
 def close_popups(driver, timeout=5):
