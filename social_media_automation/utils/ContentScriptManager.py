@@ -1,5 +1,6 @@
 from datetime import datetime
 from .CampaignManager import load_campaigns, save_campaigns
+
 from utils.result import Result  # or wherever you put it
 
 class ContentScriptManager:

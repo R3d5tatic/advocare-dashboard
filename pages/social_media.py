@@ -1,9 +1,11 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import re
+
 from utils import products_state_manager as psm
 from social_media_automation.utils.CampaignManager import CampaignManager
 from social_media_automation.utils.ContentScriptManager import ContentScriptManager
-from social_media_automation.utils.campaign_utils import get_prompt, save_prompt, extract_variables, parse_prompt_sections, build_full_prompt
+from social_media_automation.utils.PromptManager import PromptManager
 
 st.title("🎥 Social Media Content Generator")
 
@@ -13,6 +15,7 @@ if "selected_campaign_key" not in st.session_state:
     st.session_state.selected_campaign_key = None
 
 script_manager = ContentScriptManager()
+prompt_manager = PromptManager()
 products = psm.load_products()
 
 def to_snake_case(text: str) -> str:
@@ -51,94 +54,106 @@ with st.expander("🛠️ Campaign Editor"):
 
             if st.button("🗑️ Delete This Campaign", type="primary"):
                 result = campaign_manager.delete_campaign(campaign_key)
-                if result["success"]:
+                if result.success:
                     st.warning(f"🗑️ Campaign '{campaign_key}' deleted.")
                     st.rerun()
                 else:
-                    st.error(f"❌ Failed to delete campaign: {result['error']}")
+                    st.error(f"❌ Failed to delete campaign: {result.error}")
 
-            prompt_result = get_prompt(campaigns, campaign_key)
-            if not prompt_result["success"]:
-                st.error(prompt_result["error"])
+            st.markdown(f"#### ✏️ Campaign Prompt")
+            prompt_result = prompt_manager.get_prompt(campaign_key)
+            if not prompt_result.success:
+                st.error(prompt_result.error)
                 st.stop()
-            prompt = prompt_result["prompt"]
+            prompt = prompt_result.data
 
-            section_tabs = st.tabs(["🔒 Compliance", "🎬 Script", "📱 Instagram", "📹 YouTube", "🧩 Variables"])
-            compliance_block, script_block, visual_block, instagram_block, youtube_block, _ = parse_prompt_sections(prompt)
+            section_tabs = st.tabs(["🤖 System", "🔒 Compliance", "🎬 Script", "🏞️ Environment", "📱 Instagram", "📹 YouTube"])
+            system_block, compliance_block, script_block, environment_block, instagram_block, youtube_block, _ = prompt_manager.parse_prompt_sections(prompt)
 
             with section_tabs[0]:
-                updated_compliance = st.text_area("Compliance Instructions", compliance_block, height=180)
+                updated_system = st.text_area("System Instructions", system_block, height=160)
             with section_tabs[1]:
-                updated_script = st.text_area("Script Section", script_block, height=180)
+                updated_compliance = st.text_area("Compliance Guidelines", compliance_block, height=180)
             with section_tabs[2]:
-                updated_instagram = st.text_area("Instagram Block", instagram_block, height=120)
+                updated_script = st.text_area("Script Section", script_block, height=180)
             with section_tabs[3]:
-                updated_youtube = st.text_area("YouTube Metadata", youtube_block, height=120)
+                updated_environment = st.text_area("Environment Section", environment_block, height=180)                
             with section_tabs[4]:
-                # === Fetch variables safely using Result
-                vars_result = campaign_manager.get_variables(campaign_key)
-                if not vars_result.success:
-                    st.error(vars_result.error)
-                    st.stop()
-                variables = vars_result.data
+                updated_instagram = st.text_area("Instagram Block", instagram_block, height=120)
+            with section_tabs[5]:
+                updated_youtube = st.text_area("YouTube Metadata", youtube_block, height=120)
 
-                # === Extract used variables from prompt
-                used_vars = extract_variables(prompt)
-                missing_vars = [v for v in used_vars if v not in variables]
-                if missing_vars:
-                    st.warning(f"⚠️ Missing values for: {', '.join(missing_vars)}")
+            st.markdown("#### 🎛️ Defined Variables")
+            var_schema_result = campaign_manager.get_variable_schema(campaign_key)
+            if not var_schema_result.success:
+                st.error(var_schema_result.error)
+                st.stop()
 
-                # === Edit existing variables
-                updated_vars = {}
-                keys_to_remove = []
-                for k, v in variables.items():
-                    c1, c2, c3 = st.columns([3, 4, 1])
-                    with c1:
-                        new_k = st.text_input("Variable", k, key=f"{k}_key")
-                    with c2:
-                        new_v = st.text_input("Value", v, key=f"{k}_val")
-                    with c3:
-                        st.markdown("<div style='display:flex; align-items:center; height:100%; margin:auto;'>", unsafe_allow_html=True)
-                        if st.button("❌", key=f"{k}_delete"):
-                            delete_result = campaign_manager.delete_variable(campaign_key, k)
-                            if delete_result.success:
-                                st.warning(f"🗑️ Variable '{k}' deleted.")
-                                st.rerun()
-                            else:
-                                st.error(f"❌ {delete_result.error}")
-                        st.markdown("</div>", unsafe_allow_html=True)
-                    updated_vars[new_k] = new_v
+            variable_schema = var_schema_result.data
+            updated_schema = []
 
-                # === Add new variable
-                st.markdown("#### ➕ Add Variable")
-                new_var_k = st.text_input("New Variable Name", key="new_var_k")
-                new_var_v = st.text_input("New Variable Value", key="new_var_v")
-                if st.button("Add Variable"):
-                    if new_var_k.strip():
-                        result = campaign_manager.update_variable(campaign_key, new_var_k.strip(), new_var_v.strip())
-                        if result.success:
-                            st.success(f"✅ Variable '{new_var_k}' added.")
+            for i, var in enumerate(variable_schema):
+                if isinstance(var, str):
+                    var = { "name": var, "type": "text" }
+
+                col1, col2, col3, col4 = st.columns([2, 2, 2, 1])
+                with col1:
+                    var_name = st.text_input("Variable", var.get("name", ""), key=f"var_name_{i}")
+                with col2:
+                    var_type = st.selectbox("Type", ["text", "dropdown"], index=0 if var.get("type") == "text" else 1, key=f"var_type_{i}")
+                with col3:
+                    var_source = ""
+                    if var_type == "dropdown":
+                        var_source = st.selectbox("Source", ["products"], key=f"var_source_{i}")
+                with col4:
+                    del_key = f"del_var_{i}"
+                    if st.button("❌", key=del_key):
+                        delete_result = campaign_manager.delete_variable(campaign_key, var["name"])
+                        if delete_result.success:
+                            st.warning(f"🗑️ Variable '{var['name']}' deleted.")
                             st.rerun()
                         else:
-                            st.error(f"❌ {result.error}")
+                            st.error(f"❌ {delete_result.error}")
 
-            if st.button("💾 Save Prompt"):
-                new_prompt = build_full_prompt(
-                    updated_compliance,
-                    updated_script,
-                    visual_block,
-                    updated_instagram,
-                    updated_youtube,
-                    variables
-                )
+                updated_schema.append({
+                    "name": var_name,
+                    "type": var_type,
+                    **({"source": var_source} if var_type == "dropdown" else {})
+                })
 
-                save_result = save_prompt(campaigns, campaign_key, new_prompt)
-
-                if not save_result["success"]:
-                    st.error(save_result["error"])
-                else:
-                    st.success("✅ Prompt saved.")
-                    st.rerun()
+            st.markdown("#### 📋 Copy Available Prompt Variables")
+            preview_vars = [v["name"] for v in updated_schema]
+            preview_vars += ["product", "product_description", "product_price", "product_benefits", "product_benefits_list"]
+            preview_vars = sorted(set(preview_vars))
+            cols = st.columns(4)
+            for i, var in enumerate(preview_vars):
+                with cols[i % 4]:
+                    components.html(
+                        f"""
+                        <button onclick="navigator.clipboard.writeText('{{{{{var}}}}}')"
+                            class="st-copy-button">📋 {{ {{ {var} }} }}</button>
+                        <style>
+                        .st-copy-button {{
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            padding: 0.4rem 0.4rem;
+                            border-radius: .5rem;
+                            background-color: rgb(19, 23, 32);
+                            border: 1px solid rgba(250, 250, 250, 0.2);
+                            color: white;
+                            width: 100%;
+                            cursor: pointer;
+                            margin-top: 6px;
+                        }}
+                        .st-copy-button:hover {{
+                            border-color: rgb(255, 75, 75);
+                            color: rgb(255, 75, 75);
+                        }}
+                        </style>
+                        """,
+                        height=50
+                    )
 
 # === Script Generator
 st.divider()
@@ -153,10 +168,40 @@ with col1:
         else:
             campaign_key = st.selectbox("Select Campaign", [c["key"] for c in campaigns], key="gen_campaign")
             st.session_state.selected_campaign_key = campaign_key
-            product_names = [p["name"] for p in products]
-            product = st.selectbox("Product", product_names)
-            product_data = next((p for p in products if p["name"] == product), {})
-            persona = st.text_input("Who's this for?", "busy professionals")
+
+            schema_result = campaign_manager.get_variable_schema(campaign_key)
+            if not schema_result.success:
+                st.warning("⚠️ Could not load variables.")
+                st.stop()
+            schema = schema_result.data
+
+            user_inputs = {}
+            for var in schema:
+                name = var["name"]
+                input_key = f"input_{name}"
+
+                if var["type"] == "dropdown" and var.get("source") == "products":
+                    product_id = st.selectbox("Select Product", [p["id"] for p in products], key=input_key)
+        
+                    if product_id:
+                        product_data = next((p for p in products if p["id"] == product_id), {})
+
+                        show_details = st.checkbox("📦 Show Product Details", value=False, key="toggle_product_details")
+
+                        if show_details:
+                            st.markdown("#### 🧪 Auto-Filled Product Info")
+                            st.text_input("Product Name", value=product_data.get("name", ""), disabled=True)
+                            st.text_area("Product Description", value=product_data.get("description", ""), height=80, disabled=True)
+                            st.text_input("Price", value=f"${product_data.get('price', 0):.2f}", disabled=True)
+                            st.text_area(
+                                "Benefits (Auto Bullet List)",
+                                value="\n".join(f"- {b}" for b in product_data.get("benefits", [])),
+                                height=120,
+                                disabled=True
+                            )
+                else:
+                    user_inputs[name] = st.text_input(f"{name}", key=f"input_{name}")
+
             filename = st.text_input("Save filename", value="video_tip_1")
             test = st.checkbox("Test mode only", value=False)
 
@@ -197,33 +242,66 @@ with col2:
 # === Trigger
 result = None
 status = st.empty()
-c1, c2, c3 = st.columns(3)
+col1, col2 = st.columns(2)
 
-with c2:
+with col1:
     if st.button("🚀 Generate", use_container_width=True):
-        data = {
-            "product_name": product,
-            "persona": persona,
-            "product_benefits": product_data.get("benefits", [])
-        }
+        schema_result = campaign_manager.get_variable_schema(campaign_key)
+        if not schema_result.success:
+            status.error("❌ Failed to load campaign variables.")
+            st.stop()
+
+        schema = schema_result.data
+        data = {}
+
+        # Extract product_id from Streamlit session
+        product_id = st.session_state.get("input_product_id")
+
+        # Load product details if selected
+        product_data = next((p for p in products if p["id"] == product_id), {}) if product_id else {}
+
+        # Add system-level derived vars (autofilled even if not manually declared)
+        if product_data:
+            data.update({
+                "product_id": product_id,
+                "product": product_data.get("name", ""),
+                "product_description": product_data.get("description", ""),
+                "product_price": f"${product_data.get('price', 0):.2f}",
+                "product_benefits": product_data.get("benefits", []),
+                "product_benefits_list": "\n".join(f"- {b}" for b in product_data.get("benefits", [])),
+            })
+
+        # Fill remaining user-declared variables
+        for var in schema:
+            name = var["name"]
+            if name in data:
+                continue  # already handled by product logic
+            value = st.session_state.get(f"input_{name}")
+            if not value:
+                st.error(f"⚠️ Missing value for required variable: {name}")
+                st.stop()
+            data[name] = value
+
+        # Run generator
         status.markdown("🧠 Generating...")
         result = campaign_manager.execute_campaign(campaign_key, data, filename, save=not test)
+
+with col1:
+    st.markdown("""
+        <a href="https://www.opus.pro" target="_blank">
+            <button style="width:100%; padding:0.5rem 1rem; font-size:16px; background-color:#f37a2b; color:white; border:none; border-radius:4px;">
+                🚀 Go to Opus Clip
+            </button>
+        </a>
+    """, unsafe_allow_html=True)
 
 # === Display Result
 if result:
     if result.success:
         st.success("✅ Script generated.")
         st.text_area("📄 Script", result.data["script"], height=300)
-        c1, c2 = st.columns(2)
-        with c1:
+        col1 = st.columns(2)
+        with col1:
             st.download_button("📥 Download", result.data["script"], file_name=f"{filename}.txt", mime="text/plain")
-        with c2:
-            st.markdown("""
-                <a href="https://www.opus.pro" target="_blank">
-                    <button style="width:100%; padding:0.5rem 1rem; font-size:16px; background-color:#f37a2b; color:white; border:none; border-radius:4px;">
-                        🚀 Go to Opus Clip
-                    </button>
-                </a>
-            """, unsafe_allow_html=True)
     else:
         status.error(result.error)

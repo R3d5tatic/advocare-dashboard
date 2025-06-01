@@ -1,21 +1,27 @@
 [
   {
-    "key": "educational",
-    "name": "Educational",
-    "description": "test educational",
-    "variables": {
-      "product_name": "Spark\u00ae",
-      "persona": "busy professionals",
-      "product_benefits": "Energy boost, mental focus, metabolism support"
-    },
-    "scripts": [
+    "key": "education",
+    "name": "Education",
+    "description": "this is a test",
+    "variables": [
       {
-        "id": "video_tip_1",
-        "filename": "video_tip_1",
-        "content": "## Video Script\nHey there, it\u2019s [Your Name], and as an AdvoCare Independent Distributor, I\u2019m excited to share with you a game-changer for busy professionals like us. Meet ThermoPlus \u2013 the perfect way to support your wellness journey. With its unique blend of ingredients, ThermoPlus helps support metabolism and boosts energy levels naturally. Say hello to a more vibrant you! Click the link in my bio to learn more.\n\n## Visual Scene\nThe scene is bright and inviting with natural light. It features a busy professional on the go, incorporating ThermoPlus into their daily routine, whether it\u2019s at the office or while juggling their daily tasks.\n\n## Instagram Caption\nRevitalize your routine with ThermoPlus! Elevate your energy levels and support your wellness journey naturally. #ThermoPlus #WellnessJourney #Distributor\n\n## YouTube Metadata\n- Title: Elevate Your Energy Naturally with ThermoPlus | AdvoCare Distributor\n- Description: Ready to take your wellness journey to the next level? Discover the benefits of ThermoPlus and boost your energy naturally. Click the link in the description to learn more. #AdvoCare #ThermoPlus #Distributor",
-        "created_at": "2025-05-31T04:56:55.736828"
+        "name": "product_id",
+        "type": "dropdown",
+        "source": "products"
+      },
+      {
+        "name": "persona",
+        "type": "text"
       }
     ],
-    "prompt_template": "You are a social video content planner for AdvoCare Independent Distributors.\n\n    Your task is to generate a short-form creator script and supporting social media post content. Always comply with the following strict compliance guidelines:\n\n    ---\n\n    ## Compliance Instructions\n    - DO NOT use or imply any medical claims.\n    - DO NOT mention weight loss guarantees or numbers.\n    - DO NOT use the following hashtags: #adhd, #add, #weightloss\n    - DO NOT make income or lifestyle claims.\n    - Always include: \u201cI\u2019m an AdvoCare Independent Distributor.\u201d\n\n    ---\n\n    ## Video Script\n    - Introduce the product naturally.\n    - Write a 3\u20135 sentence script.\n    - End with a friendly CTA to check the distributor link.\n\n    ## Visual Scene\n    - Describe the scene, energy, and lighting.\n\n    ## Instagram Caption\n    - Short catchy caption.\n    - 3\u20135 compliant hashtags including #distributor.\n\n    ## YouTube Metadata\n    - Title: Short and clickable.\n    - Description: 2\u20133 lines ending in CTA + hashtags.\n\n    ## Variables\n    - product_name: {{product_name}}\n    - persona: {{persona}}\n    - product_benefits: {{product_benefits}}"
+    "scripts": [
+      {
+        "id": "New Script 1",
+        "filename": "New Script 1",
+        "content": "## Video Script\n\n[Scene: Bright and energetic kitchen with natural lighting]\n\nHey everyone, I'm an AdvoCare Independent Distributor and today I want to introduce you to our meal replacement product. It's a convenient and nutritious option for those looking to maintain a healthy lifestyle naturally. Whether you're a busy professional, a dedicated athlete, or a health-conscious individual, this meal replacement is designed to support your nutritional goals. Ready to give it a try? Check out the link in my bio for more information.\n\n## Instagram Caption\n\nLooking for a convenient and nutritious meal replacement? Look no further! As an AdvoCare Independent Distributor, I'm here to help you find the right products for your lifestyle. #HealthyChoices #NutritionMatters #Distributor\n\n## YouTube Metadata\n\nTitle: Discover a Nutritious Meal Replacement | AdvoCare Distributor\nDescription: Looking for a convenient and nutritious meal replacement? Join me as I introduce AdvoCare's meal replacement product \u2013 the perfect solution for busy individuals striving for a healthy lifestyle. Check the link in the description for more information. #AdvoCare #MealReplacement #Distributor",
+        "created_at": "2025-05-31T20:11:41.627048"
+      }
+    ],
+    "prompt_template": "## System Instructions\nYou are a social video content planner for AdvoCare Independent Distributors.\nYour task is to generate a short-form creator script and supporting social media post content. Always comply with the following strict compliance guidelines.\n\n## Compliance Guidelines\n- DO NOT use or imply any medical claims.\n- DO NOT mention weight loss guarantees or numbers.\n- DO NOT use the following hashtags: #adhd, #add, #weightloss\n- DO NOT make income or lifestyle claims.\n- Always include: \u201cI\u2019m an AdvoCare Independent Distributor.\u201d\n\n## Video Script\n- Introduce the product: {{product}} naturally.\n- Write a 3\u20135 sentence script.\n- Describe who the {{persona}} is for\n- End with a friendly CTA to check the distributor link.\n\n## Environment\n- Describe the scene, energy, and lighting.\n\n## Instagram Caption\n- Short catchy caption.\n- 3\u20135 compliant hashtags including #distributor.\n\n## YouTube Metadata\n- Title: Short and clickable.\n- Description: 2\u20133 lines ending in CTA + hashtags.\n\n## Variables\n- product_id: {{product_id}}\n- persona: {{persona}}"
   }
 ]
