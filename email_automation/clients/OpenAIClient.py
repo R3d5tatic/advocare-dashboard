@@ -3,6 +3,8 @@ import json
 import argparse
 import re
 import logging
+import streamlit as st
+
 from pathlib import Path
 from typing import Dict, Optional, List
 from openai import OpenAI
@@ -23,7 +25,7 @@ class OpenAIClient:
             model: OpenAI model to use
             debug: Enable debug logging
         """
-        self.api_key = os.getenv("OPENAI_API_KEY", "").strip()
+        self.api_key = st.secrets.get("OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY", "").strip()
         if not self.api_key:
             raise EnvironmentError("OPENAI_API_KEY is not set in environment variables.")
 

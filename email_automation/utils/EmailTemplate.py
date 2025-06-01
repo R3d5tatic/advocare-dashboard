@@ -1,8 +1,10 @@
 import os
 import json
 import sys
+import streamlit as st
+
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict
 from datetime import datetime
 from dotenv import load_dotenv
 import logging
@@ -13,7 +15,6 @@ load_dotenv()
 # Add current directory to path for imports
 sys.path.append(str(Path(__file__).parent))
 from EmailPersonalization import EmailPersonalization
-
 
 class EmailTemplate:
     """
@@ -63,7 +64,7 @@ class EmailTemplate:
 
         # Initialize logger
         self.logger = logging.getLogger(__name__)
-        self.debug = os.getenv('DEBUG', 'False') == 'True'
+        self.debug =   st.secrets.get("'DEBUG") or os.getenv('DEBUG', 'False') == 'True'
 
     def load_template(self, template_name: str, template_type: str = "email") -> Dict[str, str]:
         """

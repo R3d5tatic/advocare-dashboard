@@ -1,34 +1,60 @@
 import streamlit as st
-import json
+import streamlit_authenticator as stauth
 from datetime import datetime
 from pathlib import Path
 
-# ✅ MUST BE FIRST STREAMLIT COMMAND
+# === Streamlit config
 st.set_page_config(page_title="AdvoCare Dashboard", layout="wide")
 
-# Determine current month string (e.g., "05_2025")
-current_month_str = datetime.now().strftime("%m_%Y")
-profile_path = Path(f"data/historical_data/customer_profiles_{current_month_str}.csv")
+# === Load config from secrets TOML
+config = st.secrets
 
-# Lock if the file does not exist
-st.session_state.email_locked = not profile_path.exists()
+# === Set up authentication
+authenticator = stauth.Authenticate(
+    config['credentials'],
+    config['cookie']['name'],
+    config['cookie']['key'],
+    config['cookie']['expiry_days'],
+)
 
-# === Page Navigation
-pages = [
-    st.Page("pages/home.py", title="Home", icon="🏠"),
-    st.Page("pages/products.py", title="Advocare Products", icon="🥤"),
-    st.Page("pages/scraping.py", title="Scraping", icon="⛏️"),
-    st.Page("pages/social_media.py", title="Social Media", icon="🎥"),
-]
+# === Login Interface
+try:    
+    authenticator.login(location="main", key="login")
+except Exception as e:
+    st.error("Authentication error")
+    st.stop()
 
-# === Sidebar UI
-with st.sidebar:
+# === Check authentication status
+if st.session_state.get("authentication_status"):
+    authenticator.logout("Logout", location="sidebar")
+    st.sidebar.success(f"Welcome, {st.session_state.get('name')}!")
+
+    # === Determine if email tool is locked
+    current_month_str = datetime.now().strftime("%m_%Y")
+    profile_path = Path(f"data/historical_data/customer_profiles_{current_month_str}.csv")
+    st.session_state.email_locked = not profile_path.exists()
+
+    # === Define navigation pages
+    pages = [
+        st.Page("pages/home.py", title="Home", icon="🏠"),
+        st.Page("pages/products.py", title="Advocare Products", icon="🥤"),
+        st.Page("pages/scraping.py", title="Scraping", icon="⛏️"),
+        st.Page("pages/social_media.py", title="Social Media", icon="🎥"),
+    ]
+
     if not st.session_state.email_locked:
         pages.append(
-             st.Page("pages/email.py", title="Email Automation", icon="📧")
+            st.Page("pages/email.py", title="Email Automation", icon="📧")
         )
     else:
-        st.warning("Email Automation is locked until the you scrape new data.")
+        st.sidebar.warning("📧 Email Automation is locked until you scrape new data.")
 
-pg = st.navigation(pages)
-pg.run()
+    # === Run navigation
+    pg = st.navigation(pages)
+    pg.run()
+
+elif st.session_state.get("authentication_status") is False:
+    st.error("Username or password is incorrect.")
+
+elif st.session_state.get("authentication_status") is None:
+    st.warning("Please enter your username and password.")
