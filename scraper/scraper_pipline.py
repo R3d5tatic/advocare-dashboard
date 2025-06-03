@@ -1,6 +1,6 @@
 import pandas as pd
 
-from pathlib import Path
+from utils.path_manager import path_manager
 from scraper.utils.generic_tools import login_to_advocare
 from scraper.utils.reports_tools import (
     navigate_to_reports, switch_to_reports_tab, navigate_to_section, scrape_section
@@ -63,13 +63,13 @@ def scrape_preferred_orders(my_customers_file, new_customers_file, username, pas
 
     customer_names = []
 
-    if my_customers_file and Path(my_customers_file).exists():
+    if my_customers_file and path_manager.get_path(my_customers_file).exists():
         customer_names += get_latest_customers(my_customers_file)
         log_func(f"📂 Loaded {my_customers_file}")
     else:
         log_func("⚠️ My Customers file missing or empty — skipping.")
 
-    if new_customers_file and Path(new_customers_file).exists():
+    if new_customers_file and path_manager.get_path(new_customers_file).exists():
         customer_names += get_latest_customers(new_customers_file)
         log_func(f"📂 Loaded {new_customers_file}")
     else:
@@ -95,13 +95,13 @@ def scrape_retail_orders(my_customers_file, new_customers_file, username, passwo
 
     customer_names = []
 
-    if my_customers_file and Path(my_customers_file).exists():
+    if my_customers_file and path_manager.get_path(my_customers_file).exists():
         customer_names += get_latest_customers(my_customers_file)
         log_func(f"📂 Loaded {my_customers_file}")
     else:
         log_func("⚠️ My Customers file missing or empty — skipping.")
 
-    if new_customers_file and Path(new_customers_file).exists():
+    if new_customers_file and path_manager.get_path(new_customers_file).exists():
         customer_names += get_latest_customers(new_customers_file)
         log_func(f"📂 Loaded {new_customers_file}")
     else:

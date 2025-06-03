@@ -1,11 +1,11 @@
 import os
-import time
 import pandas as pd
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
+from utils.path_manager import path_manager
 from .generic_tools import close_popups, wait_for_ajax
 from .stealth_tools import random_human_delay
 
@@ -106,8 +106,8 @@ def scrape_section(driver, section, debug):
         print(f"Unsupported section: {section}")
         return
 
-    section_dir = os.path.join("data", section)
-    os.makedirs(section_dir, exist_ok=True)
+    section_dir = path_manager.get_path("data", section)
+    section_dir.mkdir(parents=True, exist_ok=True)
 
     if section == "pcs_tracker":
         try:
@@ -126,7 +126,7 @@ def scrape_section(driver, section, debug):
                 return
 
             df = pd.json_normalize(records)
-            csv_path = os.path.join(section_dir, "advocare_pcs_discount_tracker.csv")
+            csv_path = path_manager.get_path("data", section, "advocare_pcs_discount_tracker.csv")
             df.to_csv(csv_path, index=False)
             print(f"✅ Saved PCS Tracker to {csv_path}")
         except Exception as e:
@@ -172,7 +172,7 @@ def scrape_section(driver, section, debug):
             df["renewalDate"] = pd.to_datetime(df["renewalDate"], errors="coerce")
 
         df["Month"] = month_date_str
-        csv_filename = os.path.join(section_dir, f"advocare_{section}_{month_date_str}.csv")
+        csv_filename = path_manager.get_path("data", section, f"advocare_{section}_{month_date_str}.csv")
         df.to_csv(csv_filename, index=False)
         print(f"✅ Saved report to {csv_filename}")
 

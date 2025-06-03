@@ -1,7 +1,7 @@
 
 import os
 import pandas as pd
-from pathlib import Path
+from utils.path_manager import path_manager
 
 def to_first_last(name: str):
     parts = name.upper().strip().split(", ")
@@ -40,7 +40,7 @@ def build_customer_profiles(
 
     # === Output Path Setup ===
     os.makedirs(output_dir, exist_ok=True)
-    output_file = os.path.join(output_dir, f"customer_profiles_{month_str}.csv")
+    output_file = path_manager.get_path(output_dir, f"customer_profiles_{month_str}.csv")
 
     # === Validate Required Files ===
     required_files = {
@@ -51,7 +51,7 @@ def build_customer_profiles(
         "Order Details": order_details_file
     }
     for label, path in required_files.items():
-        if not path or not Path(path).exists():
+        if not path or not path_manager.get_path(path).exists():
             raise FileNotFoundError(f"❌ {label} file is missing or invalid: {path}")
 
     # === Load Required Inputs ===

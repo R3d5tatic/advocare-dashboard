@@ -1,13 +1,14 @@
 import streamlit as st
 import json
 import pandas as pd
-from datetime import datetime, timedelta
-from pathlib import Path
+
+from datetime import datetime
+from utils.path_manager import path_manager
 
 st.title("📊 AdvoCare Dashboard Overview")
 
 # === Load customer_info.json
-customer_info_path = Path("data/customer_info.json")
+customer_info_path = path_manager.get_path("data", "customer_info.json")
 if customer_info_path.exists():
     with open(customer_info_path, "r") as f:
         data = json.load(f)

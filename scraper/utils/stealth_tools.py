@@ -3,19 +3,19 @@ import random
 import time
 import zipfile
 import string
+import zipfile
+import string
+import subprocess
 import undetected_chromedriver as uc
+
+from selenium.webdriver.chrome import service as fs
 
 # 🧠 List of common user agents
 USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; rv:102.0) Gecko/20100101 Firefox/102.0",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:109.0) Gecko/20100101 Firefox/109.0",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
 ]
-
-import zipfile
-import string
 
 def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password,
                                  scheme='http', plugin_path='proxy_auth_plugin.zip'):
@@ -79,11 +79,38 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
 
     return plugin_path
 
+def get_chrome_major_version():
+    try:
+        output = subprocess.check_output(
+            r'reg query "HKEY_CURRENT_USER\Software\Google\Chrome\BLBeacon" /v version',
+            shell=True
+        ).decode()
+        return int(output.strip().split()[-1].split('.')[0])
+    except:
+        return 136  # fallback default
+
 def setup_driver(proxy_config=None, headless=False, download_dir=None):
+    version_main = get_chrome_major_version()
     options = uc.ChromeOptions()
+
+    # Spoofing user-agent and window size
     options.add_argument(f"user-agent={get_random_user_agent()}")
     options.add_argument(f"--window-size={get_random_viewport()}")
 
+    # ✅ Headless mode tweaks
+    if headless:
+        options.add_argument("--headless=chrome")  # More reliable than 'new'
+        options.add_argument("--disable-blink-features=AutomationControlled")
+        options.add_argument("--disable-dev-shm-usage")
+        options.add_argument("--no-sandbox")
+        options.add_argument("--disable-gpu")
+        options.add_argument("--disable-software-rasterizer")
+        options.add_argument("--window-position=0,0")
+        options.add_argument("--disable-infobars")
+        options.add_argument("--start-maximized")
+        options.add_argument("--hide-scrollbars")
+
+    # Download preferences
     if download_dir:
         prefs = {
             "download.default_directory": os.path.abspath(download_dir),
@@ -92,7 +119,8 @@ def setup_driver(proxy_config=None, headless=False, download_dir=None):
             "plugins.always_open_pdf_externally": True
         }
         options.add_experimental_option("prefs", prefs)
-
+    
+    # Proxy extension if configured
     if proxy_config:
         plugin_path = create_proxy_auth_extension(
             proxy_host=proxy_config["host"],
@@ -102,10 +130,10 @@ def setup_driver(proxy_config=None, headless=False, download_dir=None):
         )
         options.add_extension(plugin_path)
 
-    if headless:
-        options.add_argument("--headless=new")
+    # 🔐 Optional: disable WebRTC leak (extra stealth)
+    options.add_argument("--disable-features=WebRtcHideLocalIpsWithMdns")        
 
-    return uc.Chrome(options=options)
+    return uc.Chrome(options=options, version_main=version_main)
 
 # 🔁 Random human delay
 def random_human_delay(min_sec=0.3, max_sec=1.2):

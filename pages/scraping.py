@@ -2,7 +2,7 @@ import streamlit as st
 import glob
 import os
 
-from pathlib import Path
+from utils.path_manager import path_manager, get_file_stem
 from utils.env_state_manager import initialize_session_state, save_session_state_to_env
 from scraper.scraper_pipline import (
     scrape_my_customers,
@@ -317,12 +317,16 @@ if st.session_state.get("is_running"):
         # Step 7
         st.subheader("Step 7: Build Customer Tracker")
         logger7 = make_step_logger()
+        
+        order_suffix = get_file_stem(retail_orders).split('_')[-1]
+        order_details_path = path_manager.get_path("data", "order_details", f"order_details_{order_suffix}.csv")
+
         generate_profile_and_tracker(
             my_customers, 
             new_customers, 
             preferred_orders, 
             retail_orders,
-            "data/metrics/order_details/order_details_" + Path(retail_orders).stem.split('_')[-1] + ".csv",
+            order_details_path,
             pcs_tracker,
         )
         progress.progress(100)

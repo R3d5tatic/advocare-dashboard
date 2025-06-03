@@ -32,4 +32,6 @@ social_media_automation/data/
 
 # secrets
 *secrets
-.streamlit
+
+# proxy plugin
+proxy_auth_plugin.zip
