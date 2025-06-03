@@ -10,7 +10,8 @@ env:
   EC2_HOST: ec2-18-220-228-132.us-east-2.compute.amazonaws.com
   ECR_REPO_NAME: regainflow/advocare
   ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com
-  IMAGE_URI: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com/regainflow/advocare
+  IMAGE_TAG: latest
+  IMAGE_URI: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com/regainflow/${{ env.APP_NAME }}:${{ env.IMAGE_TAG }}
 
 jobs:
   build:
@@ -78,14 +79,14 @@ jobs:
             export IMAGE_URI="${{ env.IMAGE_URI }}"
 
             aws ecr get-login-password --region $AWS_REGION | \
-              docker login --username AWS --password-stdin $(echo $IMAGE_URI | cut -d/ -f1)
+            docker login --username AWS --password-stdin $(echo $IMAGE_URI | cut -d/ -f1)
 
             docker pull $IMAGE_URI
 
             docker stop $APP_NAME || true && docker rm $APP_NAME || true
 
             docker run -d --restart unless-stopped \
-              --env-file ~/advocare-dashboard/.env \
+              --env-file ~/$APP_NAME/.env \
               -p 8501:8501 \
               --name $APP_NAME \
               $IMAGE_URI
