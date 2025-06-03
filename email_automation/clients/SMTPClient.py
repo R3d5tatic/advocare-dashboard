@@ -6,19 +6,18 @@ import time
 import random
 import logging
 import smtplib
+import streamlit as st
+
 from pathlib import Path
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Union, Any
+from typing import Dict, Any
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from email.mime.application import MIMEApplication
 
 # Add project root to Python path
 project_root = Path(__file__).parent.parent.parent
 sys.path.append(str(project_root))
 
 from dotenv import load_dotenv
-from utils.path_manager import path_manager
 
 # ─── ENV CONFIG ───────────────────────────────────────── #
 load_dotenv()
@@ -61,7 +60,7 @@ class SMTPClient:
         
         # Get SMTP credentials from environment
         self.smtp_username = self.config['sender']['email']
-        self.smtp_password = os.getenv('SMTP_PASSWORD')
+        self.smtp_password = st.secrets.get("SMTP_PASSWORD") or os.getenv('SMTP_PASSWORD')
         if not self.smtp_password:
             raise ValueError("SMTP_PASSWORD environment variable not set")
         

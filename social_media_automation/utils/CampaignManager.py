@@ -1,60 +1,154 @@
-from pathlib import Path
+import logging
+import re
 
-def create_campaign_folders(base_dir: Path, campaign_name: str):
-    """
-    Create the folder structure and default templates for a new campaign.
-    """
-    campaign_dir = base_dir / "social_media_automation" / "campaigns" / campaign_name
-    prompts_dir = campaign_dir / "prompts"
-    templates_dir = campaign_dir / "script_templates"
+from datetime import datetime
+from utils.result import Result
+from social_media_automation.clients.OpenAIClient import OpenAIClient
+from .global_utils import load_campaigns, save_campaigns
+from .PromptManager import PromptManager
 
-    prompts_dir.mkdir(parents=True, exist_ok=True)
-    templates_dir.mkdir(parents=True, exist_ok=True)
+class CampaignManager:
+    def __init__(self, debug: bool = False):
+        self.debug = debug
+        self.logger = logging.getLogger(__name__)
+        if debug:
+            logging.basicConfig(level=logging.DEBUG)
+        self.campaigns = load_campaigns()
+        self.prompt_manager = PromptManager()
+        self.client = OpenAIClient(debug=debug)
 
-    # === Create default prompt template ===
-    prompt_file = prompts_dir / "video_transcript_prompt.txt"
-    if not prompt_file.exists():
-        default_prompt = """
-You are a social video content planner for AdvoCare Independent Distributors.
+        if self.debug:
+            self.logger.debug("✅ CampaignManager initialized")
 
-Your task is to generate a short-form creator script and supporting social media post content. Always comply with the following strict compliance guidelines:
+    # === Campaigns ===
+    def get_campaigns(self) -> Result:
+        return Result(success=True, data=self.campaigns)
 
----
+    def get_campaign(self, key: str) -> dict | None:
+        return next((c for c in self.campaigns if c["key"] == key), None)
 
-⚠️ COMPLIANCE INSTRUCTIONS
+    def create_campaign(self, key: str, name: str, description: str) -> Result:
+        if any(c["key"] == key for c in self.campaigns):
+            return Result(success=False, error=f"Campaign '{key}' already exists.")
+        self.campaigns.append({
+            "key": key,
+            "name": name,
+            "description": description,
+            "variables": [
+                { "name": "product", "type": "dropdown", "source": "products" }
+            ],
+            "scripts": [],
+            "prompt_template": PromptManager.build_default_prompt()
+        })
+        save_campaigns(self.campaigns)
+        return Result(success=True)
 
-- DO NOT use or imply any medical claims.
-- DO NOT mention weight loss guarantees or numbers (e.g., "lose 10 lbs in 5 days").
-- DO NOT use the following hashtags: #adhd, #add, #bloodpressure, #coronavirus, #fatburner, #weightloss
-- DO NOT make any income or lifestyle claims (e.g., cars, vacations, "thanks to AdvoCare").
-- DO NOT suggest results without proper disclaimers.
-- Always include: “I’m an AdvoCare Independent Distributor.”
-- Be compliant with FTC and supplement advertising regulations.
+    def delete_campaign(self, key: str) -> Result:
+        before = len(self.campaigns)
+        self.campaigns = [c for c in self.campaigns if c["key"] != key]
+        if len(self.campaigns) == before:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+        save_campaigns(self.campaigns)
+        return Result(success=True)
 
----
+    # === Variables ===
+    def get_variables(self, key: str) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+        vars_raw = campaign.get("variables", [])
 
-## Video Script
-- Write a short video script (3–5 sentences).
-- Introduce the product naturally.
-- End with a friendly CTA to check the distributor link.
-- Use the variables below where appropriate.
+        # Support legacy dict format
+        if isinstance(vars_raw, dict):
+            return Result(success=True, data=list(vars_raw.keys()))
 
-## Visual Scene
-- Describe the setting, lighting, and tone of the video (e.g., casual kitchen, energetic gym, outdoor walk).
+        if isinstance(vars_raw, list):
+            return Result(success=True, data=[v["name"] if isinstance(v, dict) else v for v in vars_raw])
 
-## Instagram Caption
-- Short, catchy 1-line caption.
-- 3–5 hashtags (no blacklisted tags, include #distributor).
+        return Result(success=False, error="Invalid variable format.")
 
-## YouTube Metadata
-- Title: Short and clickable.
-- Description: 2–3 sentence summary ending with CTA and hashtags.
+    def get_variable_schema(self, key: str) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+        vars_raw = campaign.get("variables", [])
+        return Result(success=True, data=vars_raw)
 
-## Variables
-- Product: {{product_name}}
-- Persona: {{persona}}
-- Benefit: {{product_benefit}}
-""".strip()
-        prompt_file.write_text(default_prompt, encoding="utf-8")
+    def save_variables(self, key: str, updated_vars: list) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+        campaign["variables"] = updated_vars
+        save_campaigns(self.campaigns)
+        return Result(success=True)
 
-    return campaign_dir
+    def update_variable(self, key: str, var_name: str, var_type: str = "text", source: str = None) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+
+        # Normalize
+        new_var = { "name": var_name, "type": var_type }
+        if source:
+            new_var["source"] = source
+
+        if isinstance(campaign.get("variables"), list):
+            # Remove duplicates
+            campaign["variables"] = [v for v in campaign["variables"] if v["name"] != var_name]
+            campaign["variables"].append(new_var)
+        else:
+            # Upgrade legacy
+            campaign["variables"] = [new_var]
+
+        save_campaigns(self.campaigns)
+        return Result(success=True)
+
+    def delete_variable(self, key: str, var_name: str) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+
+        if isinstance(campaign.get("variables"), list):
+            before = len(campaign["variables"])
+            campaign["variables"] = [v for v in campaign["variables"] if v["name"] != var_name]
+            if len(campaign["variables"]) != before:
+                save_campaigns(self.campaigns)
+                return Result(success=True)
+            return Result(success=False, error=f"Variable '{var_name}' not found.")
+        else:
+            return Result(success=False, error="Unsupported variable format.")
+
+    @staticmethod
+    def extract_variables(template_text: str) -> list[str]:
+        return sorted(set(re.findall(r"\{\{(\w+)\}\}", template_text)))
+
+    # === Execution ===
+    def execute_campaign(self, key: str, content_data: dict, filename: str = None, save: bool = True) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+
+        try:
+            prompt = self.prompt_manager.build_prompt_from_template(campaign, content_data)
+            script = self.client.generate_script(key, prompt)
+
+            if save:
+                if "scripts" not in campaign:
+                    campaign["scripts"] = []
+
+                timestamp = datetime.utcnow().isoformat()
+
+                campaign["scripts"].append({
+                    "id": filename,
+                    "filename": filename,
+                    "content": script,
+                    "created_at": timestamp
+                })
+                save_campaigns(self.campaigns)
+                return Result(success=True, data={"script": script, "saved_to": filename})
+
+            return Result(success=True, data={"script": script, "saved_to": "Not saved (test mode)"})
+
+        except Exception as e:
+            self.logger.exception("❌ Failed to execute campaign.")
+            return Result(success=False, error=f"❌ Execution failed: {str(e)}")

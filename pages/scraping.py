@@ -49,7 +49,7 @@ with st.expander("⚙️ Scraper Settings", expanded=False):
     st.session_state["headless"] = st.toggle("Run browser in headless mode", value=st.session_state["headless"])
 
     # Save Button
-    if st.button("💾 Save Settings to .env"):
+    if st.button("💾 Save Settings"):
         save_session_state_to_env()
         st.success("✅ Settings saved!")
 
@@ -81,7 +81,7 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        if st.button("🔹 My Customers", use_container_width=True):
+        if st.button("👥 My Customers", use_container_width=True):
             st.session_state.my_customers = scrape_my_customers(
                 username=st.session_state.username, 
                 password=st.session_state.password, 
@@ -95,7 +95,7 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
                 headless=st.session_state.headless
             )
 
-        if st.button("🔹 New Customers", use_container_width=True):
+        if st.button("🧍 New Customers", use_container_width=True):
             st.session_state.new_customers = scrape_new_customers(
                 username=st.session_state.username, 
                 password=st.session_state.password, 
@@ -109,7 +109,7 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
                 headless=st.session_state.headless
             )
 
-        if st.button("🔹 Discount Tracker", use_container_width=True):
+        if st.button("💸 Discount Tracker", use_container_width=True):
             st.session_state.pcs_tracker = scrape_pcs_tracker(
                 username=st.session_state.username, 
                 password=st.session_state.password, 
@@ -125,7 +125,7 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
 
     with col2:
         st.button(
-            "🔹 Preferred Orders",
+            "📦 Preferred Orders",
             use_container_width=True,
             on_click=lambda: st.session_state.update({
                 "preferred_orders": scrape_preferred_orders(
@@ -146,7 +146,7 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
         )
 
         st.button(
-            "🔹 Retail Orders",
+            "📦 Retail Orders",
             use_container_width=True,
             on_click=lambda: st.session_state.update({
                 "retail_orders": scrape_retail_orders(
@@ -167,7 +167,7 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
         )
 
         st.button(
-            "🔹 Order Details",
+            "📄 Order Details",
             use_container_width=True,
             on_click=lambda: st.session_state.update({
                 "order_details": scrape_order_details(
@@ -189,7 +189,7 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
 
     with col3:
         st.button(
-            "🔹 Build Customer Profiles",
+            "🏗️ Build Customer Profiles",
             use_container_width=True,
             on_click=lambda: _build_profiles_and_prompt_download(logger)
         )

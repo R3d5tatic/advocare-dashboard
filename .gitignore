@@ -30,5 +30,6 @@ social_media_automation/data/
 *_processed_*
 *_thumb_*
 
-
-.plandex-v2
+# secrets
+*secrets
+.streamlit
