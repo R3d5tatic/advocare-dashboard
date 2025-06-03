@@ -3287,8 +3287,8 @@
     {
       "email": "gtchic813@yahoo.com",
       "last_updated": "2025-05-29",
-      "last_email_date": null,
-      "last_campaign": null,
+      "last_email_date": "2025-05-30",
+      "last_campaign": "new",
       "fullName": "NICASTRO, BILLIE",
       "customerType": null,
       "total_orders": null,
@@ -3297,8 +3297,38 @@
       "currentPurchasePeriodVolume": 0.0,
       "nextDiscountLevel": 25.0,
       "lastOrderDate": null,
-      "email_history": [],
-      "follow_up_sequence": null,
+      "email_history": [
+        {
+          "campaign": "new",
+          "template": "intro_no_purchase.txt",
+          "sent_at": "2025-05-30"
+        }
+      ],
+      "follow_up_sequence": {
+        "campaign": "new",
+        "started_at": "2025-05-30",
+        "follow_up_count": 0,
+        "last_follow_up": null,
+        "is_active": true,
+        "sequence": [
+          {
+            "day": 0,
+            "template": "intro_email"
+          },
+          {
+            "day": 3,
+            "template": "follow_up_1"
+          },
+          {
+            "day": 7,
+            "template": "follow_up_2"
+          },
+          {
+            "day": 14,
+            "template": "final_follow_up"
+          }
+        ]
+      },
       "segment": "New"
     },
     {

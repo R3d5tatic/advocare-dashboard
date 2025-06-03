@@ -25,7 +25,7 @@
     },
     "level_up": {
       "cooldown_days": 30,
-      "amount_to_next_level_threshold": 100,
+      "amount_to_next_level_threshold": 450,
       "follow_up_sequence": [
         {"day": 0, "template": "intro_email"},
         {"day": 4, "template": "follow_up_1"},
