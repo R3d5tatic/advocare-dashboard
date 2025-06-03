@@ -1,7 +1,8 @@
 import json
+import logging
 import sys
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Any, Optional
 from datetime import datetime
 from dotenv import load_dotenv
 
@@ -15,8 +16,8 @@ from clients.OpenAIClient import OpenAIClient
 
 class EmailPersonalization:
     """
-    Handles generation of personalized content for email campaigns using OpenAI.
-    Integrates customer data with campaign configs to create personalized recommendations.
+    Handles AI-powered personalization of email content.
+    Uses product recommendations and customer data to generate personalized content.
     """
 
     def __init__(self, base_dir: Path = None):
@@ -26,130 +27,70 @@ class EmailPersonalization:
         Args:
             base_dir: Base path to project root
         """
-        self.base_dir = base_dir or Path.cwd()
-        self.openai_client = OpenAIClient(base_dir=self.base_dir)
-        
+        if base_dir is None:
+            base_dir = Path.cwd()
+            
         # Set up paths
-        self.campaigns_dir = self.base_dir / "email_automation" / "campaigns"
-        self.config_dir = self.base_dir / "email_automation" / "config"
-
-    def load_campaign_config(self, campaign_name: str) -> Dict:
-        """Load campaign configuration from the config directory."""
-        config_path = self.config_dir / "campaign_config.json"
-        if not config_path.exists():
-            raise FileNotFoundError(f"Campaign config not found: {config_path}")
-        with open(config_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-
-    def load_personalization_prompt(self, campaign_name: str) -> str:
-        """Load personalization prompt from campaign's prompt_templates directory."""
-        # Get prompt template name from config
-        config = self.load_campaign_config(campaign_name)
-        prompt_template = config.get("prompt_template", "recommendation.txt")
+        self.products_path = base_dir / "data" / "products.json"
         
-        prompt_path = self.campaigns_dir / campaign_name / "prompt_templates" / prompt_template
-        if not prompt_path.exists():
-            raise FileNotFoundError(f"Personalization prompt not found: {prompt_path}")
-        return prompt_path.read_text(encoding="utf-8")
-
-    def prepare_personalization_data(self, customer_data: Dict, campaign_name: str) -> Dict[str, str]:
+        # Validate products file exists
+        if not self.products_path.exists():
+            raise FileNotFoundError(f"Products data not found: {self.products_path}")
+            
+        # Load products data
+        with self.products_path.open() as f:
+            self.products = json.load(f)
+            
+        # Initialize logger
+        self.logger = logging.getLogger(__name__)
+        
+    def generate_personalization(self, template_data: Dict[str, Any], campaign_name: str) -> str:
         """
-        Prepare data for personalization by combining customer data with campaign config.
+        Generate personalized content based on template data and campaign.
         
         Args:
-            customer_data: Dictionary containing customer information
-            campaign_name: Name of the campaign ('new', 'dormant', 'level_up')
+            template_data: Dictionary containing template variables
+            campaign_name: Name of the campaign
             
         Returns:
-            Dictionary with all data needed for personalization
-        """
-        # Load campaign config
-        config = self.load_campaign_config(campaign_name)
-        
-        # Get recommended products from config
-        recommended_products = config.get("recommended_products", [])
-        if not recommended_products:
-            raise ValueError(f"No recommended products found in campaign config")
-            
-        # For level_up campaign, find product that gets them closest to next level
-        if campaign_name == 'level_up':
-            amount_to_next = float(customer_data.get('amountToNextDiscountLevel', 0))
-            best_product = min(recommended_products, 
-                             key=lambda p: abs(float(p['price']) - amount_to_next))
-            recommended_product = best_product
-        else:
-            # Select first product as default recommendation
-            recommended_product = recommended_products[0]
-        
-        # Format last order date
-        last_order_date = customer_data.get('lastOrderDate', '')
-        if last_order_date and last_order_date != 'NaN' and last_order_date != 'null':
-            try:
-                dt = datetime.strptime(last_order_date, "%Y-%m-%d %H:%M:%S")
-                last_order_date = dt.strftime("%B %d, %Y")
-            except:
-                last_order_date = "recently"
-        else:
-            last_order_date = "recently"
-        
-        # Calculate current discount level (5% less than next level)
-        next_discount = customer_data.get('nextDiscountLevel')
-        if next_discount is None:
-            next_discount = 25.0  # Default next discount level
-        else:
-            next_discount = float(next_discount)
-        current_discount = max(0, next_discount - 5)
-        
-        # Format currency values
-        def format_currency(amount):
-            try:
-                return f"${float(amount):,.2f}"
-            except:
-                return str(amount)
-        
-        # Prepare base personalization data
-        personalization_data = {
-            'first_name': customer_data.get('first_name', ''),
-            'last_name': customer_data.get('last_name', ''),
-            'amount_to_next_level': format_currency(customer_data.get('amountToNextDiscountLevel', '0')),
-            'current_discount': f"{current_discount}%",
-            'next_discount': f"{next_discount}%",
-            'last_order_date': last_order_date,
-            
-            # Product information
-            'recommended_product': recommended_product['name'],
-            'recommended_product_description': recommended_product['description'],
-            'recommended_product_benefits': ', '.join(recommended_product['benefits']),
-            'recommended_product_price': format_currency(recommended_product['price']),
-            
-            # Contact information
-            'your_name': config['contact_info']['name'],
-            'your_contact_info': f"Email: {config['contact_info']['email']} | Phone: {config['contact_info']['phone']}"
-        }
-        
-        return personalization_data
-
-    def generate_personalization(self, customer_data: Dict, campaign_name: str) -> str:
-        """
-        Generate personalized content for an email using OpenAI.
-        
-        Args:
-            customer_data: Dictionary containing customer information
-            campaign_name: Name of the campaign ('new', 'dormant', 'level_up')
-            
-        Returns:
-            Generated personalization text
+            Personalized content as string
         """
         try:
-            # Prepare data for personalization
-            personalization_data = self.prepare_personalization_data(customer_data, campaign_name)
+            # Get recommended product from template data
+            product_name = template_data.get('recommended_product')
+            product_description = template_data.get('product_description')
+            product_price = template_data.get('product_price')
+            product_benefits = template_data.get('product_benefits')
             
-            # Generate personalization using OpenAI
-            return self.openai_client.generate_personalization(campaign_name, personalization_data)
+            if not all([product_name, product_description, product_price, product_benefits]):
+                self.logger.error("Missing product information in template data")
+                return "We're excited to have you as a customer and look forward to helping you achieve your health and wellness goals!"
             
+            # Generate personalized content based on campaign type
+            if campaign_name == 'new':
+                return self._generate_new_customer_content(template_data, product_name, product_description, product_price, product_benefits)
+            elif campaign_name == 'dormant':
+                return self._generate_dormant_customer_content(template_data, product_name, product_description, product_price, product_benefits)
+            elif campaign_name == 'level_up':
+                return self._generate_level_up_content(template_data, product_name, product_description, product_price, product_benefits)
+            else:
+                return "We're excited to have you as a customer and look forward to helping you achieve your health and wellness goals!"
+                
         except Exception as e:
-            print(f"❌ Error generating personalization: {e}")
+            self.logger.error(f"Error generating personalization: {str(e)}")
             return "We're excited to have you as a customer and look forward to helping you achieve your health and wellness goals!"
+            
+    def _generate_new_customer_content(self, template_data: Dict[str, Any], product_name: str, product_description: str, product_price: str, product_benefits: str) -> str:
+        """Generate content for new customers."""
+        return f"I wanted to recommend {product_name} to complement your current purchase. {product_description} It's available for {product_price} and offers several benefits including {product_benefits}."
+        
+    def _generate_dormant_customer_content(self, template_data: Dict[str, Any], product_name: str, product_description: str, product_price: str, product_benefits: str) -> str:
+        """Generate content for dormant customers."""
+        return f"To help you get back on track, I'd recommend trying {product_name}. {product_description} It's available for {product_price} and offers several benefits including {product_benefits}."
+        
+    def _generate_level_up_content(self, template_data: Dict[str, Any], product_name: str, product_description: str, product_price: str, product_benefits: str) -> str:
+        """Generate content for level up customers."""
+        return f"To help you reach your next discount level, consider adding {product_name} to your order. {product_description} It's available for {product_price} and offers several benefits including {product_benefits}."
 
 
 if __name__ == "__main__":

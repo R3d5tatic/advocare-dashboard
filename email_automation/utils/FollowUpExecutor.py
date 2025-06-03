@@ -205,7 +205,13 @@ class FollowUpExecutor:
                     'template': template_name,
                     'campaign': campaign_name,
                     'follow_up_count': follow_up_count + 1,
-                    'customer_data': customer  # Store customer data for later use
+                    'customer_data': customer,  # Store customer data for later use
+                    'product_data': {  # Add product data for reference
+                        'name': template_data.get('recommended_product'),
+                        'description': template_data.get('product_description'),
+                        'price': template_data.get('product_price'),
+                        'benefits': template_data.get('product_benefits')
+                    }
                 })
                 
                 if self.debug:

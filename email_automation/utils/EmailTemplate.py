@@ -46,6 +46,7 @@ class EmailTemplate:
         self.email_template_dir = self.campaign_path / "email_templates"
         self.prompt_template_dir = self.campaign_path / "prompt_templates"
         self.config_path = email_automation_dir / "config" / "campaign_config.json"
+        self.products_path = base_dir / "data" / "products.json"
 
         # Validate campaign structure
         if not self.email_template_dir.exists():
@@ -54,17 +55,23 @@ class EmailTemplate:
             raise FileNotFoundError(f"Prompt template folder missing: {self.prompt_template_dir}")
         if not self.config_path.exists():
             raise FileNotFoundError(f"Campaign config missing: {self.config_path}")
+        if not self.products_path.exists():
+            raise FileNotFoundError(f"Products data missing: {self.products_path}")
 
         # Load campaign config
         with self.config_path.open() as f:
             self.config = json.load(f)
+            
+        # Load products data
+        with self.products_path.open() as f:
+            self.products = json.load(f)
             
         # Initialize personalization handler
         self.personalizer = EmailPersonalization(base_dir=base_dir)
 
         # Initialize logger
         self.logger = logging.getLogger(__name__)
-        self.debug =   st.secrets.get("'DEBUG") or os.getenv('DEBUG', 'False') == 'True'
+        self.debug = st.secrets.get("DEBUG") or os.getenv('DEBUG', 'False') == 'True'
 
     def load_template(self, template_name: str, template_type: str = "email") -> Dict[str, str]:
         """
@@ -124,6 +131,29 @@ class EmailTemplate:
         except:
             return str(amount)
 
+    def get_recommended_product(self, customer_data: Dict) -> Dict:
+        """
+        Get a recommended product based on customer data.
+        Currently returns the first product as default, but can be enhanced with more sophisticated logic.
+        
+        Args:
+            customer_data: Customer data dictionary
+            
+        Returns:
+            Dictionary containing product information
+        """
+        if not self.products:
+            return {
+                'name': 'our products',
+                'description': 'our amazing products',
+                'price': 0.00,
+                'benefits': []
+            }
+            
+        # For now, return the first product as default
+        # This can be enhanced with more sophisticated product selection logic
+        return self.products[0]
+
     def prepare_template_data(self, customer_data: Dict) -> Dict[str, str]:
         """Prepare and format template data from customer info."""
         if self.debug:
@@ -168,6 +198,9 @@ class EmailTemplate:
         if self.debug:
             self.logger.debug(f"Calculated current_discount: {current_discount}")
 
+        # Get recommended product
+        recommended_product = self.get_recommended_product(customer_data)
+
         # Prepare base template data
         template_data = {
             'first_name': first_name,
@@ -185,7 +218,10 @@ class EmailTemplate:
             'discount': f"{current_discount}%",
             # Add product-related variables
             'top_product': customer_data.get('top_product', 'our products'),
-            'recommended_product': 'Spark Energy Drink'  # Default recommendation
+            'recommended_product': recommended_product['name'],
+            'product_description': recommended_product['description'],
+            'product_price': self.format_currency(recommended_product['price']),
+            'product_benefits': ', '.join(recommended_product['benefits'])
         }
         
         if self.debug:
