@@ -87,7 +87,26 @@ st.title("📧 Email Automation")
 # === Settings ===
 with st.expander("⚙️ Settings", expanded=False):
     # Create tabs
-    email_tab, template_tab, config_tab = st.tabs(["📧 Email Settings", "📝 Templates", "⚙️ Configurations"])
+    email_tab, template_tab, automation_tab = st.tabs([
+        "📧 Email Settings", 
+        "📝 Templates", 
+        "⚙️ Automation Settings"
+    ])
+    
+    # Load existing configurations
+    try:
+        campaign_config_path = path_manager.get_email_automation_path("config", "campaign_config.json")
+        automation_config_path = path_manager.get_email_automation_path("config", "automation_config.json")
+        
+        with open(campaign_config_path, 'r', encoding='utf-8') as f:
+            campaign_config = json.load(f)
+        
+        with open(automation_config_path, 'r', encoding='utf-8') as f:
+            automation_config = json.load(f)
+    except Exception as e:
+        st.error(f"Error loading configurations: {str(e)}")
+        campaign_config = {}
+        automation_config = {}
     
     # Email Settings Tab
     with email_tab:
@@ -124,7 +143,7 @@ with st.expander("⚙️ Settings", expanded=False):
             logger.debug(f"Email limit changed to: {email_limit}")
             st.session_state["email_limit"] = email_limit
         
-        # Campaign selection (will be conditionally shown in Phase 1B)
+        # Campaign selection
         selected_campaign = st.selectbox(
             "Select Campaign",
             ["All Campaigns", "New", "Dormant", "Level Up"],
@@ -135,6 +154,51 @@ with st.expander("⚙️ Settings", expanded=False):
             logger.debug(f"Selected campaign changed to: {selected_campaign}")
             st.session_state["selected_campaign"] = selected_campaign
             st.session_state["selected_campaign_index"] = ["All Campaigns", "New", "Dormant", "Level Up"].index(selected_campaign)
+        
+        st.markdown("---")
+        
+        # Contact Information
+        st.subheader("Contact Information")
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            contact_name = st.text_input(
+                "Support Team Name",
+                value=campaign_config.get("contact_info", {}).get("name", "Advocare Support Team"),
+                help="Name of the support team that will appear in emails"
+            )
+        with col2:
+            contact_email = st.text_input(
+                "Support Email",
+                value=campaign_config.get("contact_info", {}).get("email", "support@advocare.com"),
+                help="Email address for customer support"
+            )
+        with col3:
+            contact_phone = st.text_input(
+                "Support Phone",
+                value=campaign_config.get("contact_info", {}).get("phone", "1-800-ADVOCARE"),
+                help="Phone number for customer support"
+            )
+        
+        # Save Email Settings
+        if st.button("💾 Save Email Settings", key="save_email_settings"):
+            try:
+                # Update campaign config with new contact info
+                if "contact_info" not in campaign_config:
+                    campaign_config["contact_info"] = {}
+                
+                campaign_config["contact_info"].update({
+                    "name": contact_name,
+                    "email": contact_email,
+                    "phone": contact_phone
+                })
+                
+                # Save to file
+                with open(campaign_config_path, 'w', encoding='utf-8') as f:
+                    json.dump(campaign_config, f, indent=2)
+                
+                st.success("✅ Email settings saved successfully!")
+            except Exception as e:
+                st.error(f"❌ Error saving email settings: {str(e)}")
     
     # Templates Tab
     with template_tab:
@@ -207,49 +271,280 @@ with st.expander("⚙️ Settings", expanded=False):
         except Exception as e:
             st.error(f"❌ Error loading templates: {str(e)}")
     
-    # Configurations Tab
-    with config_tab:
-        # Select configuration file
-        config_file = st.selectbox(
-            "Select Configuration",
-            ["automation_config.json", "campaign_config.json"],
-            key="config_file"
+    # Automation Settings Tab
+    with automation_tab:
+        st.subheader("Global Settings")
+        
+        # Global Settings
+        col1, col2 = st.columns(2)
+        with col1:
+            min_days = st.number_input(
+                "Minimum Days Between Emails",
+                min_value=1,
+                max_value=90,
+                value=automation_config.get("global_settings", {}).get("min_days_between_emails", 30),
+                help="Minimum number of days that must pass before sending another email to the same customer"
+            )
+        
+        with col2:
+            max_emails = st.number_input(
+                "Maximum Emails Per Month",
+                min_value=1,
+                max_value=10,
+                value=automation_config.get("global_settings", {}).get("max_emails_per_month", 3),
+                help="Maximum number of emails a customer can receive in a month"
+            )
+        
+        # Campaign Priority
+        st.subheader("Campaign Priority")
+        
+        # Get existing priority or default
+        existing_priority = automation_config.get("global_settings", {}).get("campaign_priority", ["level_up", "dormant", "new"])
+        
+        # Create three columns for priority selection
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            first_priority = st.selectbox(
+                "1st Priority",
+                options=["level_up", "dormant", "new"],
+                index=["level_up", "dormant", "new"].index(existing_priority[0]),
+                help="Highest priority campaign"
+            )
+        with col2:
+            # Filter out the first priority from options
+            second_options = [opt for opt in ["level_up", "dormant", "new"] if opt != first_priority]
+            second_priority = st.selectbox(
+                "2nd Priority",
+                options=second_options,
+                index=second_options.index(existing_priority[1]),
+                help="Second priority campaign"
+            )
+        with col3:
+            # Filter out first and second priorities from options
+            third_options = [opt for opt in ["level_up", "dormant", "new"] if opt not in [first_priority, second_priority]]
+            third_priority = st.selectbox(
+                "3rd Priority",
+                options=third_options,
+                index=third_options.index(existing_priority[2]),
+                help="Third priority campaign"
+            )
+        
+        campaign_priority = [first_priority, second_priority, third_priority]
+        
+        st.markdown("---")
+        
+        # Campaign Settings
+        st.subheader("Campaign Settings")
+        
+        # Campaign Type Selection
+        campaign_type = st.selectbox(
+            "Select Campaign Type to Configure",
+            options=["", "new", "dormant", "level_up"],
+            format_func=lambda x: x.replace("_", " ").title() if x else "Select a campaign type...",
+            help="Choose which campaign settings to configure"
         )
         
-        # Load and display configuration
-        config_path = path_manager.get_email_automation_path("config", config_file)
-        try:
-            with open(config_path, 'r', encoding='utf-8') as f:
-                config_content = f.read()
+        if campaign_type:  # Only show campaign settings if a type is selected
+            # Get existing campaign settings
+            campaign_settings = campaign_config.get("campaigns", {}).get(campaign_type, {})
             
-            # Configuration editor
-            edited_config = st.text_area(
-                "Edit Configuration",
-                value=config_content,
-                height=400,
-                key="config_editor"
-            )
+            # Dynamic Campaign Settings
+            if campaign_type == "new":
+                st.markdown("### New Customer Campaign")
+                col1, col2 = st.columns(2)
+                with col1:
+                    new_cooldown = st.number_input(
+                        "Cooldown Period (days)",
+                        min_value=1,
+                        max_value=90,
+                        value=campaign_settings.get("cooldown_days", 45),
+                        key="new_cooldown_campaign",
+                        help="Days to wait before sending another email to a new customer"
+                    )
+                
+                st.markdown("#### Follow-up Sequence")
+                new_follow_ups = []
+                existing_follow_ups = campaign_settings.get("follow_up_sequence", [
+                    {"day": 0, "template": "intro_email"},
+                    {"day": 3, "template": "follow_up_1"},
+                    {"day": 7, "template": "follow_up_2"},
+                    {"day": 14, "template": "final_follow_up"}
+                ])
+                
+                for i in range(4):  # 4 follow-ups for new customers
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        day = st.number_input(
+                            f"Day {i+1}",
+                            min_value=0,
+                            max_value=30,
+                            value=existing_follow_ups[i]["day"] if i < len(existing_follow_ups) else [0, 3, 7, 14][i],
+                            key=f"new_day_{i}_campaign",
+                            help=f"Day {i+1} of the follow-up sequence"
+                        )
+                    with col2:
+                        template = st.selectbox(
+                            f"Template {i+1}",
+                            options=["intro_email", "follow_up_1", "follow_up_2", "final_follow_up"],
+                            index=["intro_email", "follow_up_1", "follow_up_2", "final_follow_up"].index(
+                                existing_follow_ups[i]["template"] if i < len(existing_follow_ups) else ["intro_email", "follow_up_1", "follow_up_2", "final_follow_up"][i]
+                            ),
+                            key=f"new_template_{i}_campaign",
+                            help=f"Template to use for follow-up {i+1}"
+                        )
+                    new_follow_ups.append({"day": day, "template": template})
             
-            # Save configuration button
-            if st.button("💾 Save Configuration", key="save_config"):
-                try:
-                    # Validate JSON before saving
-                    json.loads(edited_config)  # This will raise an error if JSON is invalid
-                    with open(config_path, 'w', encoding='utf-8') as f:
-                        f.write(edited_config)
-                    st.success("✅ Configuration saved successfully!")
-                except json.JSONDecodeError:
-                    st.error("❌ Invalid JSON format. Please check your configuration.")
-                except Exception as e:
-                    st.error(f"❌ Error saving configuration: {str(e)}")
-        except Exception as e:
-            st.error(f"❌ Error loading configuration: {str(e)}")
-    
-    # Save Button (for all settings)
-    if st.button("💾 Save All Settings"):
-        save_session_state_to_env()
-        logger.debug("Settings saved to environment")
-        st.success("✅ All settings saved!")
+            elif campaign_type == "dormant":
+                st.markdown("### Dormant Customer Campaign")
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    dormant_cooldown = st.number_input(
+                        "Cooldown Period (days)",
+                        min_value=1,
+                        max_value=90,
+                        value=campaign_settings.get("cooldown_days", 60),
+                        key="dormant_cooldown_campaign",
+                        help="Days to wait before sending another email to a dormant customer"
+                    )
+                with col2:
+                    dormant_period = st.number_input(
+                        "Dormant Period (days)",
+                        min_value=30,
+                        max_value=365,
+                        value=campaign_settings.get("dormant_period_days", 90),
+                        key="dormant_period_campaign",
+                        help="Number of days without activity to consider a customer dormant"
+                    )
+                
+                st.markdown("#### Follow-up Sequence")
+                dormant_follow_ups = []
+                existing_follow_ups = campaign_settings.get("follow_up_sequence", [
+                    {"day": 0, "template": "intro_email"},
+                    {"day": 5, "template": "follow_up_1"},
+                    {"day": 12, "template": "follow_up_2"}
+                ])
+                
+                for i in range(3):  # 3 follow-ups for dormant customers
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        day = st.number_input(
+                            f"Day {i+1}",
+                            min_value=0,
+                            max_value=30,
+                            value=existing_follow_ups[i]["day"] if i < len(existing_follow_ups) else [0, 5, 12][i],
+                            key=f"dormant_day_{i}_campaign",
+                            help=f"Day {i+1} of the follow-up sequence"
+                        )
+                    with col2:
+                        template = st.selectbox(
+                            f"Template {i+1}",
+                            options=["intro_email", "follow_up_1", "follow_up_2"],
+                            index=["intro_email", "follow_up_1", "follow_up_2"].index(
+                                existing_follow_ups[i]["template"] if i < len(existing_follow_ups) else ["intro_email", "follow_up_1", "follow_up_2"][i]
+                            ),
+                            key=f"dormant_template_{i}_campaign",
+                            help=f"Template to use for follow-up {i+1}"
+                        )
+                    dormant_follow_ups.append({"day": day, "template": template})
+            
+            else:  # level_up
+                st.markdown("### Level Up Campaign")
+                col1, col2 = st.columns(2)
+                with col1:
+                    level_up_cooldown = st.number_input(
+                        "Cooldown Period (days)",
+                        min_value=1,
+                        max_value=90,
+                        value=campaign_settings.get("cooldown_days", 30),
+                        key="level_up_cooldown_campaign",
+                        help="Days to wait before sending another email to a level up customer"
+                    )
+                with col2:
+                    level_up_threshold = st.number_input(
+                        "Amount to Next Level Threshold ($)",
+                        min_value=0,
+                        max_value=1000,
+                        value=campaign_settings.get("amount_to_next_level_threshold", 450),
+                        key="level_up_threshold_campaign",
+                        help="Amount needed to reach next discount level"
+                    )
+                
+                st.markdown("#### Follow-up Sequence")
+                level_up_follow_ups = []
+                existing_follow_ups = campaign_settings.get("follow_up_sequence", [
+                    {"day": 0, "template": "intro_email"},
+                    {"day": 4, "template": "follow_up_1"},
+                    {"day": 8, "template": "follow_up_2"}
+                ])
+                
+                for i in range(3):  # 3 follow-ups for level up customers
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        day = st.number_input(
+                            f"Day {i+1}",
+                            min_value=0,
+                            max_value=30,
+                            value=existing_follow_ups[i]["day"] if i < len(existing_follow_ups) else [0, 4, 8][i],
+                            key=f"level_up_day_{i}_campaign",
+                            help=f"Day {i+1} of the follow-up sequence"
+                        )
+                    with col2:
+                        template = st.selectbox(
+                            f"Template {i+1}",
+                            options=["intro_email", "follow_up_1", "follow_up_2"],
+                            index=["intro_email", "follow_up_1", "follow_up_2"].index(
+                                existing_follow_ups[i]["template"] if i < len(existing_follow_ups) else ["intro_email", "follow_up_1", "follow_up_2"][i]
+                            ),
+                            key=f"level_up_template_{i}_campaign",
+                            help=f"Template to use for follow-up {i+1}"
+                        )
+                    level_up_follow_ups.append({"day": day, "template": template})
+        
+        # Save Automation Settings
+        if st.button("💾 Save Automation Settings", key="save_automation_settings"):
+            try:
+                # Update automation config
+                if "global_settings" not in automation_config:
+                    automation_config["global_settings"] = {}
+                
+                automation_config["global_settings"].update({
+                    "min_days_between_emails": min_days,
+                    "max_emails_per_month": max_emails,
+                    "campaign_priority": campaign_priority
+                })
+                
+                # Update campaign config if a campaign type was selected
+                if campaign_type:
+                    if "campaigns" not in campaign_config:
+                        campaign_config["campaigns"] = {}
+                    
+                    campaign_config["campaigns"].update({
+                        "new": {
+                            "cooldown_days": new_cooldown,
+                            "follow_up_sequence": new_follow_ups
+                        },
+                        "dormant": {
+                            "cooldown_days": dormant_cooldown,
+                            "dormant_period_days": dormant_period,
+                            "follow_up_sequence": dormant_follow_ups
+                        },
+                        "level_up": {
+                            "cooldown_days": level_up_cooldown,
+                            "amount_to_next_level_threshold": level_up_threshold,
+                            "follow_up_sequence": level_up_follow_ups
+                        }
+                    })
+                
+                # Save both configs
+                with open(automation_config_path, 'w', encoding='utf-8') as f:
+                    json.dump(automation_config, f, indent=2)
+                
+                with open(campaign_config_path, 'w', encoding='utf-8') as f:
+                    json.dump(campaign_config, f, indent=2)
+                
+                st.success("✅ Automation settings saved successfully!")
+            except Exception as e:
+                st.error(f"❌ Error saving automation settings: {str(e)}")
 
 # === Operations Section ===
 st.subheader("🛠 Run Operations")
