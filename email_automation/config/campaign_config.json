@@ -1,46 +1,46 @@
 {
-    "contact_info": {
-        "name": "Advocare Support Team",
-        "email": "support@advocare.com",
-        "phone": "1-800-ADVOCARE"
+  "contact_info": {
+    "name": "Jeff and Samanta Sutliffe",
+    "email": "jeff.suttlife@gmail.com",
+    "phone": "1234567890"
+  },
+  "prompt_template": "recommendation.txt",
+  "recommended_products": [
+    {
+      "id": "spark_energy",
+      "name": "Spark Energy Drink",
+      "description": "A refreshing energy drink with 21 vitamins and minerals",
+      "price": 49.95,
+      "benefits": [
+        "Supports mental focus",
+        "Provides physical energy",
+        "Low calories (45 per serving)",
+        "No artificial ingredients"
+      ]
     },
-    "prompt_template": "recommendation.txt",
-    "recommended_products": [
-        {
-            "id": "spark_energy",
-            "name": "Spark Energy Drink",
-            "description": "A refreshing energy drink with 21 vitamins and minerals",
-            "price": 49.95,
-            "benefits": [
-                "Supports mental focus",
-                "Provides physical energy",
-                "Low calories (45 per serving)",
-                "No artificial ingredients"
-            ]
-        },
-        {
-            "id": "meal_replacement",
-            "name": "Meal Replacement Shake",
-            "description": "A nutritious shake with 24g of protein and essential vitamins",
-            "price": 59.95,
-            "benefits": [
-                "24g of protein per serving",
-                "Essential vitamins and minerals",
-                "Supports healthy lifestyle",
-                "Convenient meal replacement"
-            ]
-        },
-        {
-            "id": "thermoplus",
-            "name": "ThermoPlus",
-            "description": "A thermogenic supplement designed to support metabolism and energy levels",
-            "price": 39.95,
-            "benefits": [
-                "Supports metabolism",
-                "Natural ingredients",
-                "Helps with weight management",
-                "Boosts energy levels"
-            ]
-        }
-    ]
-} 
+    {
+      "id": "meal_replacement",
+      "name": "Meal Replacement Shake",
+      "description": "A nutritious shake with 24g of protein and essential vitamins",
+      "price": 59.95,
+      "benefits": [
+        "24g of protein per serving",
+        "Essential vitamins and minerals",
+        "Supports healthy lifestyle",
+        "Convenient meal replacement"
+      ]
+    },
+    {
+      "id": "thermoplus",
+      "name": "ThermoPlus",
+      "description": "A thermogenic supplement designed to support metabolism and energy levels",
+      "price": 39.95,
+      "benefits": [
+        "Supports metabolism",
+        "Natural ingredients",
+        "Helps with weight management",
+        "Boosts energy levels"
+      ]
+    }
+  ]
+}
