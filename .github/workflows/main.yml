@@ -28,14 +28,14 @@ jobs:
 
       - name: Login to Amazon ECR
         run: |
-          aws ecr get-login-password --region $AWS_REGION | \
-          docker login --username AWS --password-stdin $ECR_REGISTRY
+          aws ecr get-login-password --region ${{ env.AWS_REGION }} | \
+          docker login --username AWS --password-stdin ${{ env.ECR_REGISTRY }}
 
       - name: Build and push Docker image to ECR
         run: |
-          docker build -t $ECR_REPO_NAME .
-          docker tag $ECR_REPO_NAME:latest $ECR_REGISTRY/$ECR_REPO_NAME:latest
-          docker push $ECR_REGISTRY/$ECR_REPO_NAME:latest
+          docker build -t ${{ env.ECR_REPO_NAME }} .
+          docker tag ${{ env.ECR_REPO_NAME }}:latest ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
+          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
 
   deploy:
     name: Deploy on EC2
@@ -48,15 +48,15 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.EC2_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
 
       - name: Deploy on EC2
         run: |
-          ssh ${{ secrets.EC2_USER }}@$EC2_HOST << EOF
+          ssh ${{ secrets.EC2_USER }}@${{ env.EC2_HOST }} << EOF
             aws ecr get-login-password --region $AWS_REGION | \
-              docker login --username AWS --password-stdin $ECR_REGISTRY
+              docker login --username AWS --password-stdin ${{ env.ECR_REGISTRY }}
 
-            docker pull $ECR_REGISTRY/$ECR_REPO_NAME:latest
+            docker pull ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
 
             docker stop $APP_NAME || true && docker rm $APP_NAME || true
 
@@ -64,5 +64,5 @@ jobs:
               --env-file ~/advocare-dashboard/.env \
               -p 8501:8501 \
               --name $APP_NAME \
-              $ECR_REGISTRY/$ECR_REPO_NAME:latest
+              ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
           EOF
