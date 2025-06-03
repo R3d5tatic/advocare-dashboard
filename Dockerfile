@@ -12,7 +12,9 @@ RUN apt-get update && apt-get install -y \
 
 # === Install UV and project dependencies ===
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-RUN uv pip install -r <(uv pip compile --generate-hashes pyproject.toml)
+RUN uv pip compile --generate-hashes pyproject.toml > requirements.txt && \
+    uv pip install -r requirements.txt && \
+    rm -f requirements.txt
 
 # === Set environment variables ===
 ENV PYTHONUNBUFFERED=1 \

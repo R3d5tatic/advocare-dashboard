@@ -7,17 +7,29 @@ on:
 env:
   APP_NAME: advocare-dashboard
   AWS_REGION: us-east-2
-  EC2_HOST: ec2-18-220-228-132.$AWS_REGION.compute.amazonaws.com
+  EC2_HOST: ec2-18-220-228-132.us-east-2.compute.amazonaws.com
   ECR_REPO_NAME: regainflow/advocare
-  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.$AWS_REGION.amazonaws.com
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com
 
 jobs:
   build:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Cache Docker layers
+        uses: actions/cache@v3
+        with:
+          path: /tmp/.buildx-cache
+          key: ${{ runner.os }}-buildx-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-buildx-
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v2
@@ -31,11 +43,19 @@ jobs:
           aws ecr get-login-password --region ${{ env.AWS_REGION }} | \
           docker login --username AWS --password-stdin ${{ env.ECR_REGISTRY }}
 
-      - name: Build and push Docker image to ECR
+      - name: Build and push Docker image to ECR with cache
         run: |
-          docker build -t ${{ env.ECR_REPO_NAME }} .
-          docker tag ${{ env.ECR_REPO_NAME }}:latest ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
-          docker push ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
+          docker buildx build \
+            --cache-from type=local,src=/tmp/.buildx-cache \
+            --cache-to type=local,dest=/tmp/.buildx-cache-new \
+            --tag ${{ env.ECR_REPO_NAME }} \
+            --tag ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest \
+            --push .
+
+      - name: Move Docker cache for next build
+        run: |
+          rm -rf /tmp/.buildx-cache
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
 
   deploy:
     name: Deploy on EC2
@@ -50,13 +70,18 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Deploy on EC2
+      - name: SSH Deploy and Run Container
         run: |
-          ssh ${{ secrets.EC2_USER }}@${{ env.EC2_HOST }} << EOF
-            aws ecr get-login-password --region $AWS_REGION | \
-              docker login --username AWS --password-stdin ${{ env.ECR_REGISTRY }}
+          ssh ${{ secrets.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
+            export AWS_REGION="${{ env.AWS_REGION }}"
+            export APP_NAME="${{ env.APP_NAME }}"
+            export ECR_REGISTRY="${{ env.ECR_REGISTRY }}"
+            export ECR_REPO_NAME="${{ env.ECR_REPO_NAME }}"
 
-            docker pull ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
+            aws ecr get-login-password --region $AWS_REGION | \
+              docker login --username AWS --password-stdin $ECR_REGISTRY
+
+            docker pull $ECR_REGISTRY/$ECR_REPO_NAME:latest
 
             docker stop $APP_NAME || true && docker rm $APP_NAME || true
 
@@ -64,5 +89,5 @@ jobs:
               --env-file ~/advocare-dashboard/.env \
               -p 8501:8501 \
               --name $APP_NAME \
-              ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest
+              $ECR_REGISTRY/$ECR_REPO_NAME:latest
           EOF
