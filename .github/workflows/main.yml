@@ -10,6 +10,7 @@ env:
   EC2_HOST: ec2-18-220-228-132.us-east-2.compute.amazonaws.com
   ECR_REPO_NAME: regainflow/advocare
   ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com
+  IMAGE_URI: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com/regainflow/advocare
 
 jobs:
   build:
@@ -48,8 +49,7 @@ jobs:
           docker buildx build \
             --cache-from type=local,src=/tmp/.buildx-cache \
             --cache-to type=local,dest=/tmp/.buildx-cache-new \
-            --tag ${{ env.ECR_REPO_NAME }} \
-            --tag ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO_NAME }}:latest \
+            --tag ${{ env.IMAGE_URI }} \
             --push .
 
       - name: Move Docker cache for next build
@@ -72,16 +72,15 @@ jobs:
 
       - name: SSH Deploy and Run Container
         run: |
-          ssh ${{ secrets.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
+          ssh ${{ secrets.EC2_USER }}@${{ env.EC2_HOST }} << EOF
             export AWS_REGION="${{ env.AWS_REGION }}"
             export APP_NAME="${{ env.APP_NAME }}"
-            export ECR_REGISTRY="${{ env.ECR_REGISTRY }}"
-            export ECR_REPO_NAME="${{ env.ECR_REPO_NAME }}"
+            export IMAGE_URI="${{ env.IMAGE_URI }}"
 
             aws ecr get-login-password --region $AWS_REGION | \
-              docker login --username AWS --password-stdin $ECR_REGISTRY
+              docker login --username AWS --password-stdin $(echo $IMAGE_URI | cut -d/ -f1)
 
-            docker pull $ECR_REGISTRY/$ECR_REPO_NAME:latest
+            docker pull $IMAGE_URI
 
             docker stop $APP_NAME || true && docker rm $APP_NAME || true
 
@@ -89,5 +88,5 @@ jobs:
               --env-file ~/advocare-dashboard/.env \
               -p 8501:8501 \
               --name $APP_NAME \
-              $ECR_REGISTRY/$ECR_REPO_NAME:latest
+              $IMAGE_URI
           EOF
