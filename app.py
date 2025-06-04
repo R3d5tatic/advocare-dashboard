@@ -21,7 +21,7 @@ else:
 
 # === Set up authentication
 authenticator = stauth.Authenticate(
-    config['credentials'].to_dict(),
+    config['credentials'],
     config['cookie']['name'],
     config['cookie']['key'],
     config['cookie']['expiry_days'],
