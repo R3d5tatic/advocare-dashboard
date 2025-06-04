@@ -27,21 +27,21 @@ def update_env_var(key, value, env_path=ENV_PATH):
 def initialize_session_state():
     load_env()
     default_settings = {
-        "username": os.getenv("ADVOCARE_USERNAME", ""),
-        "password": os.getenv("ADVOCARE_PASSWORD", ""),
+        "advocare_username": os.getenv("ADVOCARE_USERNAME", ""),
+        "advocare_password": os.getenv("ADVOCARE_PASSWORD", ""),
         "proxy_user": os.getenv("PROXY_USER", ""),
         "proxy_pass": os.getenv("PROXY_PASS", ""),
         "proxy_host": os.getenv("PROXY_HOST", ""),
         "proxy_port": os.getenv("PROXY_PORT", "33335"),
-        "headless": os.getenv("HEADLESS", "true").lower() == "true"
+        "headless": os.getenv("HEADLESS", "True").lower() == "true"
     }
     for key, val in default_settings.items():
         if key not in st.session_state:
             st.session_state[key] = val
 
 def save_session_state_to_env():
-    update_env_var("ADVOCARE_USERNAME", st.session_state["username"])
-    update_env_var("ADVOCARE_PASSWORD", st.session_state["password"])
+    update_env_var("ADVOCARE_USERNAME", st.session_state["advocare_username"])
+    update_env_var("ADVOCARE_PASSWORD", st.session_state["advocare_password"])
     update_env_var("PROXY_USER", st.session_state["proxy_user"])
     update_env_var("PROXY_PASS", st.session_state["proxy_pass"])
     update_env_var("PROXY_HOST", st.session_state["proxy_host"])

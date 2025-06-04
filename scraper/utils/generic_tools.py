@@ -47,11 +47,10 @@ def close_popups(driver, timeout=5):
 def login_to_advocare(username, password, proxy_config=None, headless=True):
     try:
         driver = setup_driver(
-            proxy_config=None,
+            proxy_config=proxy_config,
             headless=headless
         )
 
-        driver.save_screenshot("login_start.png")
         driver.get("https://advocare.com/login")
 
         close_popups(driver)

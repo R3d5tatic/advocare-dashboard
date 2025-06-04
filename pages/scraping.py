@@ -36,8 +36,8 @@ st.title("⛏️ AdvoCare Scraping Pipeline")
 # === Settings ===
 with st.expander("⚙️ Scraper Settings", expanded=False):
     # Username and Password
-    st.session_state["username"] = st.text_input("AdvoCare Username", st.session_state["username"])
-    st.session_state["password"] = st.text_input("AdvoCare Password", st.session_state["password"], type="password")
+    st.session_state["advocare_username"] = st.text_input("AdvoCare Username", st.session_state["advocare_username"])
+    st.session_state["advocare_password"] = st.text_input("AdvoCare Password", st.session_state["advocare_password"], type="password")
 
     # Proxy Details
     st.session_state["proxy_user"] = st.text_input("Proxy Username", st.session_state["proxy_user"])
@@ -83,8 +83,8 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
     with col1:
         if st.button("👥 My Customers", use_container_width=True):
             st.session_state.my_customers = scrape_my_customers(
-                username=st.session_state.username, 
-                password=st.session_state.password, 
+                username=st.session_state.advocare_username, 
+                password=st.session_state.advocare_password, 
                 log_func=logger, 
                 proxy_config={
                     "host": st.session_state.proxy_host,
@@ -97,8 +97,8 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
 
         if st.button("🧍 New Customers", use_container_width=True):
             st.session_state.new_customers = scrape_new_customers(
-                username=st.session_state.username, 
-                password=st.session_state.password, 
+                username=st.session_state.advocare_username, 
+                password=st.session_state.advocare_password, 
                 log_func=logger, 
                 proxy_config={
                     "host": st.session_state.proxy_host,
@@ -111,8 +111,8 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
 
         if st.button("💸 Discount Tracker", use_container_width=True):
             st.session_state.pcs_tracker = scrape_pcs_tracker(
-                username=st.session_state.username, 
-                password=st.session_state.password, 
+                username=st.session_state.advocare_username, 
+                password=st.session_state.advocare_password, 
                 log_func=logger, 
                 proxy_config={
                     "host": st.session_state.proxy_host,
@@ -131,8 +131,8 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
                 "preferred_orders": scrape_preferred_orders(
                     st.session_state.my_customers,
                     st.session_state.new_customers,
-                    username=st.session_state.username, 
-                    password=st.session_state.password,
+                    username=st.session_state.advocare_username, 
+                    password=st.session_state.advocare_password,
                     log_func=logger, 
                     proxy_config={
                         "host": st.session_state.proxy_host,
@@ -152,8 +152,8 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
                 "retail_orders": scrape_retail_orders(
                     st.session_state.my_customers,
                     st.session_state.new_customers,
-                    username=st.session_state.username, 
-                    password=st.session_state.password, 
+                    username=st.session_state.advocare_username, 
+                    password=st.session_state.advocare_password, 
                     log_func=logger, 
                     proxy_config={
                         "host": st.session_state.proxy_host,
@@ -173,8 +173,8 @@ with st.expander("🛠 Run Individual Steps", expanded=False):
                 "order_details": scrape_order_details(
                     st.session_state.preferred_orders,
                     st.session_state.retail_orders,
-                    username=st.session_state.username, 
-                    password=st.session_state.password, 
+                    username=st.session_state.advocare_username, 
+                    password=st.session_state.advocare_password, 
                     log_func=logger, 
                     proxy_config={
                         "host": st.session_state.proxy_host,
@@ -211,8 +211,8 @@ if st.session_state.get("is_running"):
         st.subheader("Step 1: My Customers")
         logger1 = make_step_logger()
         my_customers = scrape_my_customers(
-            username=st.session_state.username, 
-            password=st.session_state.password, 
+            username=st.session_state.advocare_username, 
+            password=st.session_state.advocare_password, 
             log_func=logger1, 
             proxy_config={
                 "host": st.session_state.proxy_host,
@@ -228,8 +228,8 @@ if st.session_state.get("is_running"):
         st.subheader("Step 2: New Customers")
         logger2 = make_step_logger()
         new_customers = scrape_new_customers(
-            username=st.session_state.username, 
-            password=st.session_state.password, 
+            username=st.session_state.advocare_username, 
+            password=st.session_state.advocare_password, 
             log_func=logger2, 
             proxy_config={
                 "host": st.session_state.proxy_host,
@@ -245,8 +245,8 @@ if st.session_state.get("is_running"):
         st.subheader("Step 3: Discount Tracker")
         logger3 = make_step_logger()
         pcs_tracker = scrape_pcs_tracker(
-            username=st.session_state.username, 
-            password=st.session_state.password, 
+            username=st.session_state.advocare_username, 
+            password=st.session_state.advocare_password, 
             log_func=logger3, 
             proxy_config={
                 "host": st.session_state.proxy_host,
@@ -263,8 +263,8 @@ if st.session_state.get("is_running"):
         logger4 = make_step_logger()
         preferred_orders = scrape_preferred_orders(
             my_customers, new_customers, 
-            username=st.session_state.username, 
-            password=st.session_state.password, 
+            username=st.session_state.advocare_username, 
+            password=st.session_state.advocare_password, 
             log_func=logger4, 
             proxy_config={
                 "host": st.session_state.proxy_host,
@@ -282,8 +282,8 @@ if st.session_state.get("is_running"):
         retail_orders = scrape_retail_orders(
             my_customers, 
             new_customers, 
-            username=st.session_state.username, 
-            password=st.session_state.password, 
+            username=st.session_state.advocare_username, 
+            password=st.session_state.advocare_password, 
             log_func=logger5, 
             proxy_config={
                 "host": st.session_state.proxy_host,
@@ -301,8 +301,8 @@ if st.session_state.get("is_running"):
         scrape_order_details(
             preferred_orders, 
             retail_orders, 
-            username=st.session_state.username, 
-            password=st.session_state.password, 
+            username=st.session_state.advocare_username, 
+            password=st.session_state.advocare_password, 
             log_func=logger6, 
             proxy_config={
                 "host": st.session_state.proxy_host,
