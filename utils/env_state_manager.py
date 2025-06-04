@@ -27,13 +27,13 @@ def update_env_var(key, value, env_path=ENV_PATH):
 def initialize_session_state():
     load_env()
     default_settings = {
-        "username": st.secrets.get("ADVOCARE_USERNAME") or os.getenv("ADVOCARE_USERNAME", ""),
-        "password": st.secrets.get("ADVOCARE_PASSWORD") or os.getenv("ADVOCARE_PASSWORD", ""),
-        "proxy_user": st.secrets.get("PROXY_USER") or os.getenv("PROXY_USER", ""),
-        "proxy_pass": st.secrets.get("PROXY_PASS") or os.getenv("PROXY_PASS", ""),
-        "proxy_host": st.secrets.get("PROXY_HOST") or os.getenv("PROXY_HOST", ""),
-        "proxy_port": st.secrets.get("PROXY_PORT") or os.getenv("PROXY_PORT", "33335"),
-        "headless": st.secrets.get("HEADLESS") or os.getenv("HEADLESS", "true").lower() == "true"
+        "username": os.getenv("ADVOCARE_USERNAME", ""),
+        "password": os.getenv("ADVOCARE_PASSWORD", ""),
+        "proxy_user": os.getenv("PROXY_USER", ""),
+        "proxy_pass": os.getenv("PROXY_PASS", ""),
+        "proxy_host": os.getenv("PROXY_HOST", ""),
+        "proxy_port": os.getenv("PROXY_PORT", "33335"),
+        "headless": os.getenv("HEADLESS", "true").lower() == "true"
     }
     for key, val in default_settings.items():
         if key not in st.session_state:
