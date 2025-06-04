@@ -25,7 +25,7 @@ class OpenAIClient:
             model: OpenAI model to use
             debug: Enable debug logging
         """
-        self.api_key = st.secrets.get("OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY", "").strip()
+        self.api_key = os.getenv("OPENAI_API_KEY", "").strip()
         if not self.api_key:
             raise EnvironmentError("OPENAI_API_KEY is not set in environment variables.")
 

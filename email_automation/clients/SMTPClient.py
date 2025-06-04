@@ -60,7 +60,7 @@ class SMTPClient:
         
         # Get SMTP credentials from environment
         self.smtp_username = self.config['sender']['email']
-        self.smtp_password = st.secrets.get("SMTP_PASSWORD") or os.getenv('SMTP_PASSWORD')
+        self.smtp_password = os.getenv('SMTP_PASSWORD')
         if not self.smtp_password:
             raise ValueError("SMTP_PASSWORD environment variable not set")
         

@@ -1,6 +1,5 @@
 import os
 import logging
-import streamlit as st
 
 from openai import OpenAI
 from utils.path_manager import path_manager
@@ -11,7 +10,7 @@ class OpenAIClient:
     """
 
     def __init__(self, model: str = "gpt-3.5-turbo-1106", debug: bool = False):
-        self.api_key = st.secrets.get("OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY", "").strip()
+        self.api_key = os.getenv("OPENAI_API_KEY", "").strip()
         if not self.api_key:
             raise EnvironmentError("OPENAI_API_KEY is not set.")
 
