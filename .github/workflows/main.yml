@@ -93,6 +93,9 @@ jobs:
             docker run -d --restart unless-stopped \
               --env-file /home/ubuntu/secrets/.env \
               -v /home/ubuntu/secrets/config.yml:/$APP_NAME/secrets/config.yml \
+              -v /home/ubuntu/advocare_data:/$APP_NAME/data \
+              -v /home/ubuntu/advocare_scraper_logs:/$APP_NAME/scraper/logs \
+              -v /home/ubuntu/advocare_email_logs:/$APP_NAME/email_automation/logs \
               -p 8501:8501 \
               --name $APP_NAME \
               $IMAGE_URI

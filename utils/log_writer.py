@@ -1,4 +1,3 @@
-import os
 import datetime
 from utils.path_manager import path_manager
 import streamlit as st

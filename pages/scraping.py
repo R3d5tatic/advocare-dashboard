@@ -1,9 +1,11 @@
 import streamlit as st
-import glob, os
+import glob
+import os 
 
 from utils.log_writer import make_dual_logger 
-from scraper.utils.browser_driver import run_async
+from utils.path_manager import path_manager
 from utils.env_state_manager import initialize_session_state, save_session_state_to_env
+from scraper.utils.browser_driver import run_async
 from scraper.scraper_pipline import (
     scrape_reports_batch,
     scrape_all_customer_orders,
@@ -127,3 +129,22 @@ if st.session_state["debug"]:
                 use_container_width=True,
                 on_click=_build_profiles_and_prompt_download
             )
+
+with st.expander("📜 View Scraper Logs", expanded=False):
+    LOG_DIR = path_manager.get_path("scraper", "logs")
+    log_files = sorted(
+        LOG_DIR.glob("*.log"),
+        key=os.path.getmtime,
+        reverse=True
+    )
+
+    if not log_files:
+        st.warning("No log files found in scraper/logs.")
+    else:
+        selected_log = st.selectbox("Choose a log file to view:", log_files)
+        num_lines = st.slider("How many lines to show?", min_value=10, max_value=500, value=100, step=10)
+
+        with open(selected_log, "r", encoding="utf-8") as f:
+            lines = f.readlines()[-num_lines:]
+
+        st.code("".join(lines), language="bash")
