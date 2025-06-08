@@ -10,6 +10,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
+from utils.path_manager import path_manager, get_file_stem
 from .generic_tools import close_popups
 from .stealth_tools import random_human_delay
 
@@ -103,7 +104,7 @@ def scrape_customer_orders(driver, sub_menu, customer_names, debug=False):
         customer_names = customer_names[:3]
 
     month_year = pd.Timestamp.now().strftime("%m_%Y")
-    output_file = f"data/orders/advocare_{sub_menu}_{month_year}.csv"
+    output_file = path_manager.get_path("data", "orders", f"advocare_{sub_menu}_{month_year}.csv")
     customer_names = filter_unprocessed_customers(customer_names, output_file)
 
     print(f"🔍 Scraping orders for {len(customer_names)} customers...")
@@ -173,8 +174,9 @@ def scrape_order_details(order_ids, driver, delay=1.5, debug=False):
     """
 
     scrape_month = datetime.now().strftime("%m_%Y")  # e.g., "05_2025"
-    ORDER_DETAILS_CSV = f"data/order_details/order_details_{scrape_month}.csv"
-    os.makedirs(os.path.dirname(ORDER_DETAILS_CSV), exist_ok=True)
+    output_dir = path_manager.get_path("data", "order_details")
+    os.makedirs(output_dir, exist_ok=True)
+    ORDER_DETAILS_CSV = output_dir / f"order_details_{scrape_month}.csv"
 
     if debug:
         print("🧪 Debug mode: limiting to first 3 orderIDs.")
@@ -240,7 +242,7 @@ def scrape_order_details(order_ids, driver, delay=1.5, debug=False):
 
     if all_rows:
         df = pd.DataFrame(all_rows)
-        write_header = not os.path.exists(ORDER_DETAILS_CSV)
+        write_header = not path_manager.get_path(ORDER_DETAILS_CSV).exists()
         df.to_csv(ORDER_DETAILS_CSV, mode='a', index=False, header=write_header)
         print(f"✅ Appended {len(all_rows)} products to {ORDER_DETAILS_CSV}")
     else:
@@ -250,7 +252,7 @@ def filter_unprocessed_orders(order_ids, output_csv="data/order_details/order_de
     """
     Filters out order IDs that already exist in the order_details CSV.
     """
-    if not os.path.exists(output_csv):
+    if not path_manager.get_path(output_csv).exists():
         return order_ids
 
     existing_df = pd.read_csv(output_csv)
@@ -268,7 +270,7 @@ def filter_unprocessed_customers(customer_names, output_csv):
     """
     Returns a filtered list of customer names not yet present in the existing order CSV.
     """
-    if not os.path.exists(output_csv):
+    if not path_manager.get_path(output_csv).exists():
         return customer_names
 
     existing_df = pd.read_csv(output_csv)

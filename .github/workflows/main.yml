@@ -1,0 +1,99 @@
+name: Build and Deploy Docker Image to EC2 via Amazon ECR
+
+on:
+  push:
+    branches: [main]
+
+env:
+  APP_NAME: advocare-dashboard
+  AWS_REGION: us-east-2
+  EC2_HOST: ec2-18-220-228-132.us-east-2.compute.amazonaws.com
+  ECR_REPO_NAME: regainflow/advocare
+  IMAGE_TAG: latest
+
+jobs:
+  build:
+    name: Build and Push to ECR
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Cache Docker layers
+        uses: actions/cache@v3
+        with:
+          path: /tmp/.buildx-cache
+          key: ${{ runner.os }}-buildx-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-buildx-
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        run: |
+          export ECR_REGISTRY=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com
+          aws ecr get-login-password --region ${{ env.AWS_REGION }} | \
+          docker login --username AWS --password-stdin $ECR_REGISTRY
+
+      - name: Build and push Docker image to ECR with cache
+        run: |
+          export ECR_REGISTRY=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com
+          export IMAGE_URI=$ECR_REGISTRY/${{ env.ECR_REPO_NAME }}:${{ env.IMAGE_TAG }}
+
+          docker buildx build \
+            --cache-from type=local,src=/tmp/.buildx-cache \
+            --cache-to type=local,dest=/tmp/.buildx-cache-new \
+            --tag $IMAGE_URI \
+            --push .
+
+      - name: Move Docker cache for next build
+        run: |
+          rm -rf /tmp/.buildx-cache
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
+
+  deploy:
+    name: Deploy on EC2
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
+
+      - name: SSH Deploy and Run Container
+        run: |
+          ssh ${{ secrets.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
+            export AWS_REGION="${{ env.AWS_REGION }}"
+            export APP_NAME="${{ env.APP_NAME }}"
+            export ECR_REGISTRY="${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com"
+            export IMAGE_URI="$ECR_REGISTRY/${{ env.ECR_REPO_NAME }}:${{ env.IMAGE_TAG }}"
+
+            docker system prune -af --volumes
+
+            aws ecr get-login-password --region $AWS_REGION | \
+              docker login --username AWS --password-stdin $ECR_REGISTRY
+
+            docker pull $IMAGE_URI
+
+            docker stop $APP_NAME || true && docker rm $APP_NAME || true
+
+            docker run -d --restart unless-stopped \
+              --env-file /home/ubuntu/secrets/.env \
+              -v /home/ubuntu/secrets/config.yml:/$APP_NAME/secrets/config.yml \
+              -p 8501:8501 \
+              --name $APP_NAME \
+              $IMAGE_URI
+          EOF

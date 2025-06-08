@@ -50,7 +50,9 @@ def login_to_advocare(username, password, proxy_config=None, headless=True):
             proxy_config=proxy_config,
             headless=headless
         )
+
         driver.get("https://advocare.com/login")
+
         close_popups(driver)
         random_human_delay(1, 2)
 
@@ -123,6 +125,6 @@ def get_latest_file(folder: str, prefix: str) -> str:
         reverse=True
     )
 
-    latest_file = os.path.join(folder, files[0])
+    latest_file = str(path_manager.get_path(folder, files[0]))
     print(f"✅ Using latest file: {latest_file}")
     return latest_file
