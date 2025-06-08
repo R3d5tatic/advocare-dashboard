@@ -34,4 +34,11 @@ social_media_automation/data/
 *secrets
 
 # proxy plugin
-scraper/proxy_auth_ext
+scraper/*proxy_auth_ext
+
+# exclude any data generated from app
+data/*advocare
+data/*customer
+data/historical_data/*
+
+
