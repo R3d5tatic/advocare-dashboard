@@ -1,4 +1,5 @@
 fullName,emailAddress,customerType,lastOrderDate,total_orders,top_product,segment,buyer_type,amountToNextDiscountLevel,currentPurchasePeriodVolume,nextDiscountLevel
+<<<<<<< Updated upstream
 "Adkins, Carol",adkinscarol67@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
 "Allen, Carrie",carriewhitburn@hotmail.com,PC,2025-04-07 04:00:00+00:00,4.0,"Spark® Canister, Mandarin Orange",Active,Repeat Buyer,268.2,0.0,25.0
 "Anderson, Melissa",mande1020@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
@@ -97,12 +98,114 @@ fullName,emailAddress,customerType,lastOrderDate,total_orders,top_product,segmen
 "Sullivan, Cassandra",csullivan287@icloud.com,,,,,New,No Orders,500.0,0.0,25.0
 "Summerlin, April",aprilsum371@gmail.com,PC,2025-05-09 04:00:00+00:00,2.0,"AdvoCare Rehydrate® Stick Packs, Melon",Active,Repeat Buyer,442.05,0.0,25.0
 "SUTTON, KYLIE",kyliedsutton@yahoo.com,PC,2024-12-15 05:00:00+00:00,1.0,"Spark® Canister, Cherry",Active,One-Time Buyer,500.0,0.0,25.0
+=======
+"Adkins, Carol",adkinscarol67@gmail.com,PC,,4.0,Preferred Customer Renewal Fee,Active,Repeat Buyer,500.0,0.0,25.0
+"Allen, Carrie",carriewhitburn@hotmail.com,PC,2025-05-28 04:00:00+00:00,5.0,"Spark® Canister, Mandarin Orange",Active,Repeat Buyer,,,
+"Anderson, Melissa",mande1020@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"BAIRRINGTON, SHANA",shanabairrington@gmail.com,,2025-03-12 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"BARTHOLOMEW, KEN",senorbaki@hotmail.com,,2025-05-18 04:00:00+00:00,,,New,No Orders,326.15,0.0,25.0
+"BASS, PATRICIA",pbassnsinbad@gmail.com,,2025-02-23 05:00:00+00:00,,,New,No Orders,,,
+"BEIERMAN, PAIGE",paige-72443@outlook.com,,2025-05-08 04:00:00+00:00,,,New,No Orders,407.1,0.0,25.0
+"Bonsall, Pamela",jazzpam2001@comcast.net,,2024-12-12 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"BORYS, MIKE",mbborys0903@gmail.com,,2025-02-22 05:00:00+00:00,,,New,No Orders,,,
+"Boyd, Nathaniel",bnathaniel@hotmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"BRANDT, THERESA",tbrandt4321@gmail.com,,2025-02-11 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"BRODIE, JESSICA",jessicap428@yahoo.com,,2025-06-06 04:00:00+00:00,,,New,No Orders,360.2,139.8,25.0
+"Bryant, Cinnamon",cinnamonbryant5@aol.com,,2025-04-22 04:00:00+00:00,,,New,No Orders,94.35,0.0,25.0
+"BULLIS, HEATHER",h.bullis@yahoo.com,,2024-09-30 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Burton, Ryan",ryan.burton1982@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Butler, Jerika",butlerjerika17@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Campos, Shellie",camposfamily7@yahoo.com,,2025-03-27 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Catron, Jeffery",jcatron05@gmail.com,,2024-11-07 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Christensen, Jennifer",reservations@fingerlakeslimo.com,,,,,New,No Orders,500.0,0.0,25.0
+"CIZDZIEL, KIM",cizdziel5@gmail.com,,2025-01-03 05:00:00+00:00,,,New,No Orders,,,
+"Clark, Terri",clark0556@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Colf, Daniel",danielcolf1997@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"CREWS, LARI ANN",lariannc@gmail.com,,2025-05-06 04:00:00+00:00,,,New,No Orders,370.25,0.0,25.0
+"Davis, Rain",rgraydavis@ymail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Deemer, Jessica",jessdeemer@live.com,,,,,New,No Orders,500.0,0.0,25.0
+"DELANEY, JACK",jcdelane21@gmail.com,,2024-10-04 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Dominy, Jason",jason.dominy@rotork.com,,2025-05-28 04:00:00+00:00,,,New,No Orders,396.2,0.0,25.0
+"Dumas, Samantha",uhsammy@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"DUNCAN, JANICE",jsdbutterfly1@yahoo.com,,2025-05-20 04:00:00+00:00,,,New,No Orders,358.15,0.0,25.0
+"Ellis, Kassie",whosyourllama613@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Felton, Jack (Guest)",,,,,,New,No Orders,,,
+"Ferrara, Pamela",pamferrara@hotmail.com,,2024-11-22 05:00:00+00:00,,,New,No Orders,,,
+"FIEDLER, SEAN",sean.p.fiedler1@gmail.com,,2025-03-28 04:00:00+00:00,,,New,No Orders,,,
+"Flaig, Jamie",jamie10jason@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"FONTENOT, STEPHANIE",fontenot.stephanie@gmail.com,,2024-09-09 04:00:00+00:00,,,New,No Orders,,,
+"Frascella, Christine",frascella71@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Gardner, Alexander",ax1gard73@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Gleason, Mary",maryangel66@hotmail.com,,,,,New,No Orders,,,
+"Golden, Leah",leahmgolden25@gmail.com,,2025-03-30 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"GRAVES, ADRIENNE",agraves587@gmail.com,,2025-01-22 05:00:00+00:00,,,New,No Orders,,,
+"GREIF, AMANDA",amanda.d.greif@gmail.com,,2025-06-05 04:00:00+00:00,,,New,No Orders,332.2,57.95,25.0
+"HADLEY, PATRICIA",patricia.hadley@me.com,,2025-05-30 04:00:00+00:00,,,New,No Orders,326.15,0.0,25.0
+"HAIN, JULI",houbros30@gmail.com,,2025-04-15 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"HALL, KATIE",katharine.hall76@gmail.com,,2025-05-23 04:00:00+00:00,,,New,No Orders,242.25,0.0,25.0
+"Hartman, Sylvia",grits6953@windstream.net,,2025-04-07 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Heap, Chad",myfray@yahoo.com,,,,,New,No Orders,500.0,0.0,25.0
+"HONNEY, ALYSSA",alyssaracken@aol.com,,2025-05-14 04:00:00+00:00,,,New,No Orders,396.15,0.0,25.0
+"Huffman, Alisha",lisha55_93@hotmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Hughes, Lana",lana.hughes.1031@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"JOHNS, TESKA",teskajohns@gmail.com,,2025-02-24 05:00:00+00:00,,,New,No Orders,,,
+"Jones, Lauren",laurjones0722@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Kirby, Tammy",trdrose@gmail.com,,2025-05-17 04:00:00+00:00,,,New,No Orders,384.1,0.0,25.0
+"Klein, Wendy",kevinwendyklein@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"KOOPMAN, JOANNE",margueritescabinllc@alpinecom.net,,2025-05-28 04:00:00+00:00,,,New,No Orders,442.05,0.0,25.0
+"Langenhorst, Jody",dilang@alliancecom.net,,2025-05-30 04:00:00+00:00,,,New,No Orders,326.15,0.0,25.0
+"LANNING, MICHELLE",michelle.lanning@itt.com,,2025-02-03 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Lanter, Lynn",lynn.lanter@yahoo.com,,2025-03-30 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"LERCH, ALI",alerch39@gmail.com,,2025-04-12 04:00:00+00:00,,,New,No Orders,,,
+"LEWIS, BROOKE",brookemarie02@yahoo.com,,,,,New,No Orders,,,
+"Liles, Harper",thedroidstoleafreighter@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Lohnes, Denver",denverlohnes@gmail.com,,2025-04-27 04:00:00+00:00,,,New,No Orders,,,
+"Long, Clarice",claricelong1@yahoo.com,,,,,New,No Orders,500.0,0.0,25.0
+"MACE, ROY",roylmace@gmail.com,,2025-05-19 04:00:00+00:00,,,New,No Orders,,,
+"Martin, Callie",c.martin1700@gmail.com,,2025-01-23 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"MASTERS, JILL",jillsunderwater@aol.com,,2024-11-30 05:00:00+00:00,,,New,No Orders,,,
+"MCCOWAN, RISA",risacloud@gmail.com,,2024-11-30 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"MEYERS, LYNETTE",lyneag@aol.com,,2025-05-19 04:00:00+00:00,,,New,No Orders,326.15,0.0,25.0
+"Miller, Nikki",siemonsnr@hotmail.com,,2025-05-28 04:00:00+00:00,,,New,No Orders,343.53,0.0,25.0
+"Miyake, Michio",2500039944noreply@advocare.com,,,,,New,No Orders,500.0,0.0,25.0
+"Moreno, Tricia",triciacus76@yahoo.com,,,,,New,No Orders,500.0,0.0,25.0
+"MURDOCK, CAITLIN",caitlin.murdock22@gmail.com,,2025-05-30 04:00:00+00:00,,,New,No Orders,358.15,0.0,25.0
+"Myres, Lindsey",lindsey_11_marie@yahoo.com,,2025-02-02 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"NICASTRO, BILLIE",gtchic813@yahoo.com,,,,,New,No Orders,500.0,0.0,25.0
+"NICHOLSON, LISA",lisa.r.nicholson@hotmail.com,,2025-03-25 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"PERCEY, AMANDA",adclarke16@yahoo.com,,2025-04-29 04:00:00+00:00,,,New,No Orders,442.05,0.0,25.0
+"PEREZ, JESSICA",jessperez0192@gmail.com,,2025-03-12 04:00:00+00:00,,,New,No Orders,,,
+"Prince, Samantha",samantha_prince@hotmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Reaves, Tanah",amreaves@gmail.com,,2024-06-25 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Reda, Christine",christinemreda@gmail.com,,2025-04-21 04:00:00+00:00,,,New,No Orders,,,
+"Redden, Callie",callieredden@gmail.com,,2025-01-23 05:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Reed, Morgan",mgreed1983@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Reed, Morgan",mreed1983@yahoo.com,,,,,New,No Orders,500.0,0.0,25.0
+"REED, NANCY",nmmac@ymail.com,,2025-04-29 04:00:00+00:00,,,New,No Orders,442.05,0.0,25.0
+"REGISTER, ELLEN",ellencregister@gmail.com,,2025-06-04 04:00:00+00:00,,,New,No Orders,358.15,57.95,25.0
+"RENTERIA, MELLINDA",mellinda.renteria@chartercollege.edu,,2025-03-03 05:00:00+00:00,,,New,No Orders,,,
+"ROBERTS, KYLE",kjroberts82@gmail.com,,2025-05-05 04:00:00+00:00,,,New,No Orders,,,
+"ROBINSON, KATE",gypsiekate@gmail.com,,2025-02-09 05:00:00+00:00,,,New,No Orders,,,
+"Russo, Eric",stephjoubert635@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"SABLICK, JESSICA",jnsablick@gmail.com,,2025-03-25 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Shaffer, Beth",bshaffercpc@verizon.net,,,,,New,No Orders,500.0,0.0,25.0
+"SHUTTLEWORTH, CURTIS",curtshuttleworth@gmail.com,,2025-03-08 05:00:00+00:00,,,New,No Orders,,,
+"Simonson, Sheri",sheris8558@yahoo.com,,,,,New,No Orders,500.0,0.0,25.0
+"Soto, Richard",rsotolongo35@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Stapin, Kathy",kstapin@sbcglobal.net,,,,,New,No Orders,500.0,0.0,25.0
+"STEED, KRIS",krismsteed@cox.net,,2025-04-14 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"STUCKEY, CHRISTINA",cdowner84@aol.com,,2024-08-29 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"Sullivan, Cassandra",csullivan287@icloud.com,,,,,New,No Orders,500.0,0.0,25.0
+"Summerlin, April",aprilsum371@gmail.com,,2025-05-09 04:00:00+00:00,,,New,No Orders,442.05,0.0,25.0
+"SUTTON, KYLIE",kyliedsutton@yahoo.com,,2024-12-15 05:00:00+00:00,,,New,No Orders,,,
+>>>>>>> Stashed changes
 "Talbott, Amy",amyeelliott@gmail.com,,2024-08-07 04:00:00+00:00,,,New,No Orders,,,
 "Taylor, Carrie",carrieanning@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
 "Thompson, Megan",meganthompson9@yahoo.com,,,,,New,No Orders,500.0,0.0,25.0
 "Toledo, Norma",ntoledo0131@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
 "Toukatly, Tiffany",toukatt355@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
 "Twist, Kristine",ktwist6@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+<<<<<<< Updated upstream
 "ULLRICH, KATHLEEN",ullrichkaty@gmail.com,PC,2025-03-22 04:00:00+00:00,2.0,"Spark® Canister, Cherry",Active,Repeat Buyer,500.0,0.0,25.0
 "VARNS, BRIAN",brianvarns@gmail.com,PC,2025-03-11 04:00:00+00:00,3.0,"AdvoCare Rehydrate® Canister, Fruit Punch",Active,Repeat Buyer,,,
 "Vasquez, Lisa",lisavasquez29@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
@@ -112,4 +215,15 @@ fullName,emailAddress,customerType,lastOrderDate,total_orders,top_product,segmen
 "Wuebold, Nancy",nwuebold@yahoo.com,PC,2025-05-22 04:00:00+00:00,6.0,"Spark® Canister, Fruit Punch",Active,Repeat Buyer,332.2,51.9,25.0
 "YOUNG, NIKKI",nikkiyoung@email.com,PC,2025-04-23 04:00:00+00:00,8.0,"Spark® Canister, Fruit Punch",Active,Repeat Buyer,,,
 "YOUNG, VICTORIA",vicchick31@hotmail.com,,2024-07-24 04:00:00+00:00,,,New,No Orders,,,
+=======
+"ULLRICH, KATHLEEN",ullrichkaty@gmail.com,,2025-03-22 04:00:00+00:00,,,New,No Orders,500.0,0.0,25.0
+"VARNS, BRIAN",brianvarns@gmail.com,,2025-05-30 04:00:00+00:00,,,New,No Orders,,,
+"Vasquez, Lisa",lisavasquez29@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"Vurva, Courtney",hime.courtney@gmail.com,,2025-04-19 04:00:00+00:00,,,New,No Orders,,,
+"Waltenburg, Briana",briblondie87@gmail.com,,,,,New,No Orders,500.0,0.0,25.0
+"wolff, Allyson",allywcat211@gmail.com,,2025-05-10 04:00:00+00:00,,,New,No Orders,370.25,0.0,25.0
+"WOODWARD, DARCEY",savannahgator@gmail.com,,2025-05-29 04:00:00+00:00,,,New,No Orders,,,
+"Wuebold, Nancy",nwuebold@yahoo.com,,2025-05-22 04:00:00+00:00,,,New,No Orders,448.1,0.0,25.0
+"YOUNG, NIKKI",nikkiyoung@email.com,,2025-06-02 04:00:00+00:00,,,New,No Orders,,,
+>>>>>>> Stashed changes
 "Zuniga, Miriah",mzsellstexas@gmail.com,,,,,New,No Orders,500.0,0.0,25.0

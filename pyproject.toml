@@ -16,4 +16,5 @@ dependencies = [
     "openai>=1.77.0",
     "streamlit>=1.45.1",
     "streamlit-authenticator>=0.4.2",
+    "nodriver>=0.46.1",
 ]

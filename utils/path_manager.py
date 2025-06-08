@@ -45,9 +45,5 @@ class PathManager:
         """Get a path relative to the pages directory"""
         return self.get_path("pages", *path_parts)
 
-def get_file_stem(file_path: str) -> str:
-    """Return the stem (filename without extension) from a file path."""
-    return Path(file_path).stem if file_path else ""
-
 # Create a singleton instance
 path_manager = PathManager() 
