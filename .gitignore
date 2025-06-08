@@ -34,4 +34,4 @@ social_media_automation/data/
 *secrets
 
 # proxy plugin
-proxy_auth_plugin.zip
+scraper/proxy_auth_ext
