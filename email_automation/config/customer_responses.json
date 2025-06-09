@@ -1,0 +1,36 @@
+{
+  "responses": {
+    "adkinscarol67@gmail.com": {
+      "last_response_date": "2025-06-09",
+      "responded_to_campaign": "new",
+      "excluded_from_emails": false,
+      "exclusion_reason": null,
+      "campaign_history": [
+        {
+          "campaign": "new",
+          "response_date": "2025-06-09",
+          "action_taken": "scheduled_reengagement_30_days"
+        },
+        {
+          "campaign": "resume",
+          "response_date": "2025-06-09",
+          "action_taken": "resumed"
+        },
+        {
+          "campaign": "new",
+          "response_date": "2025-06-09",
+          "action_taken": "excluded"
+        },
+        {
+          "campaign": "resume",
+          "response_date": "2025-06-09",
+          "action_taken": "resumed"
+        }
+      ],
+      "last_contact_date": "2025-06-09",
+      "next_eligible_campaign": "new",
+      "notes": "Scheduled for re-engagement after 30 days"
+    }
+  },
+  "excluded_customers": {}
+}
