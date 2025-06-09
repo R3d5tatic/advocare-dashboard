@@ -1,7 +1,7 @@
 import json
 import pandas as pd
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 import argparse
 import logging
@@ -186,6 +186,20 @@ class CustomerDataManager:
         Returns:
             bool: True if eligible, False otherwise
         """
+        # Check if customer is paused
+        if customer.get('is_paused'):
+            # Check if there's a resume date and if it's passed
+            resume_date = customer.get('resume_eligibility_date')
+            if resume_date:
+                try:
+                    resume = datetime.strptime(resume_date, '%Y-%m-%d')
+                    if datetime.now() < resume:
+                        return False
+                except ValueError:
+                    pass
+            else:
+                return False
+                
         # If never emailed, always eligible
         if not customer.get('last_email_date'):
             return True
@@ -292,7 +306,15 @@ class CustomerDataManager:
                     'nextDiscountLevel': customer_data.get('nextDiscountLevel'),
                     'lastOrderDate': customer_data.get('lastOrderDate'),
                     'email_history': [],
-                    'follow_up_sequence': None
+                    'follow_up_sequence': None,
+                    # New fields for response tracking
+                    'has_responded': False,
+                    'response_date': None,
+                    'response_campaign': None,
+                    'is_paused': False,
+                    'pause_reason': None,
+                    'pause_date': None,
+                    'resume_eligibility_date': None
                 }
                 self.customer_info['customers'].append(new_customer)
         
@@ -441,6 +463,87 @@ class CustomerDataManager:
         
         if customer and customer.get('follow_up_sequence', {}).get('is_active'):
             customer['follow_up_sequence']['is_active'] = False
+            self._save_customer_info()
+
+    def mark_customer_responded(self, email: str, campaign: str, pause_duration_days: int = None):
+        """
+        Mark a customer as having responded to a campaign.
+        
+        Args:
+            email: Customer's email address
+            campaign: Campaign they responded to
+            pause_duration_days: Optional number of days to pause automated emails
+        """
+        customer = next(
+            (c for c in self.customer_info['customers'] if c['email'] == email),
+            None
+        )
+        
+        if customer:
+            now = datetime.now()
+            customer['has_responded'] = True
+            customer['response_date'] = now.strftime('%Y-%m-%d')
+            customer['response_campaign'] = campaign
+            
+            # If pause duration specified, set resume date
+            if pause_duration_days:
+                resume_date = now + timedelta(days=pause_duration_days)
+                customer['resume_eligibility_date'] = resume_date.strftime('%Y-%m-%d')
+            
+            # Cancel any active follow-up sequence
+            if customer.get('follow_up_sequence', {}).get('is_active'):
+                self.cancel_follow_up_sequence(email)
+            
+            self._save_customer_info()
+            
+    def pause_customer_emails(self, email: str, reason: str, pause_duration_days: int = None):
+        """
+        Pause automated emails for a customer.
+        
+        Args:
+            email: Customer's email address
+            reason: Reason for pausing (e.g., 'responded', 'manual_pause')
+            pause_duration_days: Optional number of days to pause
+        """
+        customer = next(
+            (c for c in self.customer_info['customers'] if c['email'] == email),
+            None
+        )
+        
+        if customer:
+            now = datetime.now()
+            customer['is_paused'] = True
+            customer['pause_reason'] = reason
+            customer['pause_date'] = now.strftime('%Y-%m-%d')
+            
+            # If pause duration specified, set resume date
+            if pause_duration_days:
+                resume_date = now + timedelta(days=pause_duration_days)
+                customer['resume_eligibility_date'] = resume_date.strftime('%Y-%m-%d')
+            
+            # Cancel any active follow-up sequence
+            if customer.get('follow_up_sequence', {}).get('is_active'):
+                self.cancel_follow_up_sequence(email)
+            
+            self._save_customer_info()
+            
+    def resume_customer_emails(self, email: str):
+        """
+        Resume automated emails for a customer.
+        
+        Args:
+            email: Customer's email address
+        """
+        customer = next(
+            (c for c in self.customer_info['customers'] if c['email'] == email),
+            None
+        )
+        
+        if customer:
+            customer['is_paused'] = False
+            customer['pause_reason'] = None
+            customer['pause_date'] = None
+            customer['resume_eligibility_date'] = None
             self._save_customer_info()
 
 if __name__ == "__main__":

@@ -737,72 +737,78 @@ selected_campaign = campaign_map[st.session_state["selected_campaign"]]
 if "generated_emails" not in st.session_state:
     st.session_state["generated_emails"] = []
 
-# Create columns for buttons
+# Create columns for buttons based on test mode
 if st.session_state.get("test_mode", True):
     # Test Mode UI
     col1, col2, col3 = st.columns(3)
-
+    
     with col1:
         if st.button("🚀 Run All", use_container_width=True):
-            run_all_test(pipeline, st.session_state["email_limit"])
-
+            success = run_all_test(pipeline, st.session_state["email_limit"])
+            if success:
+                st.session_state["last_run_time"] = datetime.now()
+    
     with col2:
         if st.button("📨 Run Campaigns", use_container_width=True):
             logger.debug(f"Running campaign '{selected_campaign}' with settings: test_mode={st.session_state['test_mode']}, email_limit={st.session_state['email_limit']}")
             with st.spinner("Running campaign..."):
                 if selected_campaign == "all":
                     # If "All Campaigns" is selected, use run_all_test
-                    run_all_test(pipeline, st.session_state["email_limit"])
+                    success = run_all_test(pipeline, st.session_state["email_limit"])
+                    if success:
+                        st.session_state["last_run_time"] = datetime.now()
                 else:
                     # Run specific campaign
                     result = pipeline.run_campaigns(
-                    campaign_name=selected_campaign,
-                            test_mode=True,
-                    email_limit=st.session_state["email_limit"]
+                        campaign_name=selected_campaign,
+                        test_mode=True,
+                        email_limit=st.session_state["email_limit"]
                     )
-                
-                if result.get('status') == 'no_eligible_customers':
-                            st.warning("No eligible customers found for this campaign.")
-                elif result.get('status') == 'campaign_executed':
-                            st.success("Campaign executed successfully!")
-                            st.write(f"Emails generated: {result.get('emails_sent', 0)}")
-                            st.session_state['generated_emails'].extend(result.get('emails', []))
-                else:
-                    st.error(f"Error running campaign: {result.get('error', 'Unknown error')}")
+                    
+                    if result.get('status') == 'no_eligible_customers':
+                        st.warning("No eligible customers found for this campaign.")
+                    elif result.get('status') == 'campaign_executed':
+                        st.success("Campaign executed successfully!")
+                        st.write(f"Emails generated: {result.get('emails_sent', 0)}")
+                        st.session_state['generated_emails'].extend(result.get('emails', []))
+                    else:
+                        st.error(f"Error running campaign: {result.get('error', 'Unknown error')}")
                     st.session_state["last_run_time"] = datetime.now()
-
+    
     with col3:
         if st.button("📬 Run Follow-ups", use_container_width=True):
             logger.debug(f"Running follow-ups for campaign '{selected_campaign}' with settings: test_mode={st.session_state['test_mode']}, email_limit={st.session_state['email_limit']}")
             with st.spinner("Running follow-ups..."):
-                    if selected_campaign == "all":
-                        # If "All Campaigns" is selected, run follow-ups for all campaigns
-                        result = pipeline.run_follow_ups(
-                            campaign_name=None,  # None means run for all campaigns
-                            test_mode=True,
-                            email_limit=st.session_state["email_limit"]
-                        )
-                    else:
-                        # Run follow-ups for specific campaign
-                        result = pipeline.run_follow_ups(
-                            campaign_name=selected_campaign,
-                                    test_mode=True,
-                            email_limit=st.session_state["email_limit"]
-                        )
+                if selected_campaign == "all":
+                    # If "All Campaigns" is selected, run follow-ups for all campaigns
+                    result = pipeline.run_follow_ups(
+                        campaign_name=None,  # None means run for all campaigns
+                        test_mode=True,
+                        email_limit=st.session_state["email_limit"]
+                    )
+                else:
+                    # Run follow-ups for specific campaign
+                    result = pipeline.run_follow_ups(
+                        campaign_name=selected_campaign,
+                        test_mode=True,
+                        email_limit=st.session_state["email_limit"]
+                    )
                 
-                    if result.get('status') == 'no_follow_up_needed':
-                            st.warning("No follow-ups needed at this time.")
-                    elif result.get('status') == 'follow_up_executed':
-                        st.success(f"Follow-ups generated successfully!")
-                        st.write(f"Follow-up emails generated: {result.get('emails_sent', 0)}")
-                        st.session_state['generated_emails'].extend(result.get('emails', []))
-                    else:
-                        st.error(f"Error running follow-ups: {result.get('error', 'Unknown error')}")
-                    st.session_state["last_run_time"] = datetime.now()
+                if result.get('status') == 'no_follow_up_needed':
+                    st.warning("No follow-ups needed at this time.")
+                elif result.get('status') == 'follow_up_executed':
+                    st.success(f"Follow-ups generated successfully!")
+                    st.write(f"Follow-up emails generated: {result.get('emails_sent', 0)}")
+                    st.session_state['generated_emails'].extend(result.get('emails', []))
+                else:
+                    st.error(f"Error running follow-ups: {result.get('error', 'Unknown error')}")
+                st.session_state["last_run_time"] = datetime.now()
 else:
     # Production Mode UI - Single Run All button
     if st.button("🚀 Run All Campaigns & Follow-ups", use_container_width=True):
-        run_all_production(pipeline, st.session_state["email_limit"])
+        success = run_all_production(pipeline, st.session_state["email_limit"])
+        if success:
+            st.session_state["last_run_time"] = datetime.now()
 
 # === Preview & Verification Section ===
 if st.session_state.get("generated_emails"):
