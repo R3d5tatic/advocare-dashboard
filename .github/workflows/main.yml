@@ -3,6 +3,7 @@ name: Build and Deploy Docker Image to EC2 via Amazon ECR
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 env:
   APP_NAME: advocare-dashboard
@@ -16,6 +17,21 @@ jobs:
   build:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
+
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '[force-build]') ||
+      github.event_name == 'push' && (
+        contains(toJson(github.event.commits.*.modified), 'Dockerfile') ||
+        contains(toJson(github.event.commits.*.modified), 'app.py') ||
+        contains(toJson(github.event.commits.*.modified), 'pyproject.toml') ||
+        contains(toJson(github.event.commits.*.modified), 'uv.lock') ||
+        contains(toJson(github.event.commits.*.modified), 'utils/') ||
+        contains(toJson(github.event.commits.*.modified), 'scraper/') ||
+        contains(toJson(github.event.commits.*.modified), 'email_automation/') ||
+        contains(toJson(github.event.commits.*.modified), 'social_media_automation/') ||
+        contains(toJson(github.event.commits.*.modified), 'pages/')
+      )
 
     steps:
       - name: Checkout code
@@ -65,6 +81,7 @@ jobs:
     name: Deploy on EC2
     needs: build
     runs-on: ubuntu-latest
+    if: always() # Always run deploy even if build was skipped
 
     steps:
       - name: Set up SSH key
@@ -80,7 +97,7 @@ jobs:
             export AWS_REGION="${{ env.AWS_REGION }}"
             export APP_NAME="${{ env.APP_NAME }}"
             export ECR_REGISTRY="${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com"
-            export IMAGE_NAME="${{ env.IMAGE_NAME }}""
+            export IMAGE_NAME="${{ env.IMAGE_NAME }}"
             export IMAGE_URI="$ECR_REGISTRY/${{ env.ECR_REPO_NAME }}:${{ env.IMAGE_TAG }}"
 
             docker system prune -af --volumes
