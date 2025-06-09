@@ -12,7 +12,6 @@ dependencies = [
     "requests>=2.32.3",
     "setuptools>=80.4.0",
     "tqdm>=4.67.1",
-    "undetected-chromedriver>=3.5.5",
     "openai>=1.77.0",
     "streamlit>=1.45.1",
     "streamlit-authenticator>=0.4.2",

@@ -9,7 +9,7 @@ st.title("📊 AdvoCare Dashboard Overview")
 # === Load customer_info.json
 customer_info_path = path_manager.get_path("data", "customer_info.json")
 if not customer_info_path.exists():
-    st.warning("No customer information found. Initalize scraping first.")
+    st.warning("No customer information found. Initalize a Campaign first.")
     st.stop()
 
 try:

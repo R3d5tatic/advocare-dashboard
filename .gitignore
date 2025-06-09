@@ -37,8 +37,8 @@ social_media_automation/data/
 scraper/*proxy_auth_ext
 
 # exclude any data generated from app
-data/*advocare
-data/*customer
+data/advocare_*
+data/customer_*
+data/order_*
 data/historical_data/*
-
 

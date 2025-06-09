@@ -44,7 +44,7 @@ async def search_customer_orders(tab, customer_name):
 
             if target_opt:
                 await target_opt.select_option()
-                await tab.sleep(random_human_delay(1, 2))
+                await tab.sleep(random_human_delay(.3, .5))
 
                 # Re-select form elements after DOM change
                 form = await tab.select("form.b-search_input.b-history_search-form")
@@ -66,7 +66,7 @@ async def search_customer_orders(tab, customer_name):
             await tab.sleep(delay)
 
         await search_btn.click()
-        await tab.sleep(random_human_delay(2, 3))
+        await tab.sleep(random_human_delay(.8, 1))
 
         # Check if any results were returned
         total_elem = await tab.select("span.b-history_search-total")
@@ -187,7 +187,7 @@ async def scrape_order_details(tab, order_details_path, order_ids, debug, debug_
     for order_id in tqdm(order_ids, desc="Scraping Orders", ncols=80):
         try:
             await tab.get(f"https://www.advocare.com/orderdetails/?orderID={order_id}")
-            await tab.sleep(random_human_delay(2, 4))
+            await tab.sleep(random_human_delay(1, 2))
 
             # Optional validation
             url = await tab.evaluate("window.location.href")
@@ -253,7 +253,7 @@ async def load_all_order_pages(tab, max_clicks=50, log_func=print):
             log_func(f"↻ Clicking 'Load 10 More' (click #{click_count + 1})...")
             await load_more_btn.click()
             click_count += 1
-            await tab.sleep(random_human_delay(2, 3))
+            await tab.sleep(random_human_delay(.8, 1))
         except Exception as e:
             log_func(f"⚠️ Error while clicking 'Load 10 More': {e}")
             break

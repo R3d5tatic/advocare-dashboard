@@ -47,9 +47,6 @@ async def launch_browser(proxy_config=None, headless=True, reuse_session=True):
         )
         browser_args.append(f"--load-extension={extension_path}")
 
-    # === Step 3: Set up session storage (cookies) if reuse
-    session_path = path_manager.get_path("scraper", ".session.dat")
-
     # === Step 4: Launch browser via Config
     config = uc.Config(
         headless=headless,

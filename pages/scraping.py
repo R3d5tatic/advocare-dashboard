@@ -46,8 +46,6 @@ with st.expander("⚙️ Scraper Settings", expanded=False):
 if st.session_state["debug"]:
     with st.expander("🛠 Run Individual Steps", expanded=False):
         session = st.session_state
-        logger = make_dual_logger(streamlit_enabled=True)
-        st.caption(f"📁 Logs will be saved to: `{logger.file_path}`")
 
         # Load cached or latest files
         session.my_customers = session.get("my_customers") or get_latest_metric_file("data", "advocare_customers")
@@ -69,6 +67,8 @@ if st.session_state["debug"]:
         }
 
         def _build_profiles_and_prompt_download():
+            logger = make_dual_logger(streamlit_enabled=True)
+            st.caption(f"📁 Logs will be saved to: `{logger.file_path}`")
             generate_profiles(
                 my_customers=session.my_customers,
                 new_customers=session.new_customers,
@@ -84,6 +84,8 @@ if st.session_state["debug"]:
 
         with col1:
             if st.button("📄 Scrape Reports", use_container_width=True):
+                logger = make_dual_logger(streamlit_enabled=True)
+                st.caption(f"📁 Logs will be saved to: `{logger.file_path}`")
                 run_async(
                     scrape_reports_batch,
                     username=session.advocare_username,
@@ -95,6 +97,8 @@ if st.session_state["debug"]:
 
         with col2:
             if st.button("📦 Scrape Preferred & Retail Orders", use_container_width=True):
+                logger = make_dual_logger(streamlit_enabled=True)
+                st.caption(f"📁 Logs will be saved to: `{logger.file_path}`")
                 run_async(
                     scrape_all_customer_orders,
                     my_customers_file=session.my_customers,
@@ -110,6 +114,8 @@ if st.session_state["debug"]:
 
         with col3:
             if st.button("📦 Scrape Order Details", use_container_width=True):
+                logger = make_dual_logger(streamlit_enabled=True)
+                st.caption(f"📁 Logs will be saved to: `{logger.file_path}`")
                 run_async(
                     scrape_all_customer_order_details,
                     preferred_orders_file=session.preferred_orders,
