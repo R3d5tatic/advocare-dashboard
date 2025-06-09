@@ -4,5 +4,25 @@
     "email": "jeff.suttlife@gmail.com",
     "phone": "1234567890"
   },
-  "prompt_template": "recommendation.txt"
+  "prompt_template": "recommendation.txt",
+  "campaigns": {
+    "level_up": {
+      "cooldown_days": 30,
+      "amount_to_next_level_threshold": 50,
+      "follow_up_sequence": [
+        {
+          "day": 0,
+          "template": "intro_email"
+        },
+        {
+          "day": 4,
+          "template": "follow_up_1"
+        },
+        {
+          "day": 8,
+          "template": "follow_up_2"
+        }
+      ]
+    }
+  }
 }
