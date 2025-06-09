@@ -1,10 +1,10 @@
+import yaml
 import streamlit as st
 import streamlit_authenticator as stauth
-import yaml
 
+from utils.path_manager import path_manager
 from yaml.loader import SafeLoader
 from datetime import datetime
-from pathlib import Path
 
 # === Streamlit config
 st.set_page_config(page_title="AdvoCare Dashboard", layout="wide")
@@ -41,7 +41,7 @@ if st.session_state.get("authentication_status"):
 
     # === Determine if email tool is locked
     current_month_str = datetime.now().strftime("%m_%Y")
-    profile_path = Path(f"data/historical_data/customer_profiles_{current_month_str}.csv")
+    profile_path = path_manager.get_path(f"data/historical_data/customer_profiles_{current_month_str}.csv")
     st.session_state.email_locked = not profile_path.exists()
 
     # === Define navigation pages

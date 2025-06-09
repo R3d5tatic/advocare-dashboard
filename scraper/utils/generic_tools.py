@@ -1,117 +1,122 @@
 import os
-import time
 import re
+import time
+import pandas as pd
 
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
+from scraper.utils.stealth_tools import random_human_delay
+from scraper.utils.browser_driver import launch_browser, shutdown_browser
+from utils.path_manager import path_manager
 
-from .stealth_tools import random_human_delay, setup_driver
+async def close_popups(tab):
+    await tab.sleep(random_human_delay(4, 6))  # Allow time for popup to appear
 
-## NAVIGATION UTILS ##
-def close_popups(driver, timeout=5):
-    overlay_selector = ".modal-backdrop, div[role='dialog'], .popup-overlay"
+    print("🧹 Attempting to remove cross-origin popup iframe...")
     try:
-        WebDriverWait(driver, timeout).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, overlay_selector))
-        )
-        print("🔍 Popup detected; attempting to close…")
-    except TimeoutException:
-        print("ℹ️ No standard popup appeared; continuing.")
-    else:
-        for _ in range(3):
+        iframe = await tab.select("iframe#attentive_creative", timeout=10)
+        if iframe:
+            print("🔍 Found iframe — attempting to remove.")
             try:
-                driver.find_element(By.TAG_NAME, "body").send_keys(Keys.ESCAPE)
-            except Exception:
-                pass
-            time.sleep(0.3)
-        try:
-            WebDriverWait(driver, timeout).until(
-                EC.invisibility_of_element_located((By.CSS_SELECTOR, overlay_selector))
-            )
-            print("✅ Standard popup closed.")
-        except TimeoutException:
-            print("⚠️ Standard popup still present after ESC attempts.")
+                await iframe.apply("(el) => el.remove()")
+                await tab.sleep(0.5)
+                print("✅ Cross-origin iframe removed.")
+            except Exception as e:
+                if "Could not find node with given id" in str(e):
+                    print("⚠️ Iframe disappeared before it could be removed.")
+                else:
+                    raise
+        else:
+            print("ℹ️ Iframe not found.")
+    except Exception as e:
+        if "Could not find node with given id" in str(e):
+            print("⚠️ Iframe disappeared before removal (non-blocking).")
+        else:
+            print(f"❌ Failed to remove iframe: {type(e).__name__}: {e}")
 
+async def login_to_advocare(username, password, proxy_config=None, headless=True):
+    """Launch browser, navigate to login, and authenticate into AdvoCare."""
+    browser = None
     try:
-        driver.execute_script("""
-            const el = document.getElementById('attentive_creative');
-            if (el) el.remove();
-        """)
-        print("✅ Removed Attentive iframe overlay if present.")
-    except Exception:
-        pass
+        browser = await launch_browser(proxy_config=proxy_config, headless=headless)
+        tab = await browser.get("https://advocare.com/login")
+        await close_popups(tab)
 
-def login_to_advocare(username, password, proxy_config=None, headless=True):
-    try:
-        driver = setup_driver(
-            proxy_config=proxy_config,
-            headless=headless
-        )
+        email = await tab.select("#dwfrm_login_email")
+        await email.focus()
+        for i, c in enumerate(username):
+            await email.send_keys(c)
+            delay = random_human_delay(0.5, 0.8) if i % 5 == 4 else random_human_delay(0.3, 0.6)
+            await tab.sleep(delay)
 
-        driver.get("https://advocare.com/login")
+        await tab.sleep(random_human_delay(2, 4))
 
-        close_popups(driver)
-        random_human_delay(1, 2)
+        pwd = await tab.select("#dwfrm_login_password")
+        await pwd.focus()
+        for i, c in enumerate(password):
+            await pwd.send_keys(c)
+            delay = random_human_delay(0.5, 0.8) if i % 5 == 4 else random_human_delay(0.3, 0.6)
+            await tab.sleep(delay)
 
-        email = WebDriverWait(driver, 15).until(
-            EC.presence_of_element_located((By.ID, "dwfrm_login_email"))
-        )
-        for c in username:
-            email.send_keys(c)
-            random_human_delay(0.05, 0.15)
+        await tab.sleep(random_human_delay(2, 4))
 
-        pwd = driver.find_element(By.ID, "dwfrm_login_password")
-        for c in password:
-            pwd.send_keys(c)
-            random_human_delay(0.05, 0.15)
+        login_btn = await tab.select("button[type='submit']")
+        await login_btn.click()
 
-        driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
-        random_human_delay(2, 3)
-        close_popups(driver)
-
-        if not driver.session_id:
-            raise RuntimeError("Browser session died after login")
-
-        return driver
+        return browser, tab
 
     except Exception as e:
-        print("❌ Login failed:", e)
-        try:
-            driver.quit()
-        except:
-            pass
-        return None
+        print(f"❌ Login failed: {type(e).__name__}: {e}")
+        if browser:
+            await shutdown_browser(browser)
+        return None, None
 
-def wait_for_ajax(driver, timeout=15):
+async def wait_for_ajax(tab, timeout=15):
+    """Waits for Kendo Grid data to load on the current tab."""
     try:
-        print("🔍 Monitoring active AJAX requests and grid data...")
-        WebDriverWait(driver, timeout).until(
-            lambda d: d.execute_script("""
-                var grid = $("#grid").data("kendoGrid");
-                return grid && grid.dataSource && grid.dataSource.data().length > 0;
-            """)
-        )
-        print("✅ Data grid populated with data.")
-    except TimeoutException:
-        print("⚠️ Timed out waiting for the data grid to populate.")
-        try:
-            grid_debug = driver.execute_script("""
-                var grid = $("#grid").data("kendoGrid");
-                return grid ? grid.dataSource.data().length : "No Grid Found";
-            """)
-            print(f"⚡ Kendo Grid State: {grid_debug}")
-        except Exception as e:
-            print(f"❌ Failed to check grid state: {e}")
+        print("🔍 Waiting for #grid element...")
+        await tab.wait_for("#grid", timeout=timeout)
 
-def get_latest_file(folder: str, prefix: str) -> str:
+        print("🔍 Monitoring Kendo grid data...")
+        start = time.time()
+        while time.time() - start < timeout:
+            data_ready = await tab.evaluate("""
+                (() => {
+                    const grid = $("#grid").data("kendoGrid");
+                    return grid && grid.dataSource && grid.dataSource.data().length > 0;
+                })();
+            """)
+            if data_ready:
+                print("✅ Grid data loaded.")
+                return
+            await tab.sleep(0.5)
+
+        print("⚠️ Timed out waiting for grid data.")
+    except Exception as e:
+        print(f"❌ Error while waiting for AJAX grid data: {e}")
+
+def flatten_kendo_record(record: dict) -> dict:
+    def extract_value(val):
+        if not isinstance(val, dict) or "type" not in val:
+            return val
+        if val["type"] == "object" and isinstance(val["value"], list):
+            # Recursive flattening of nested object
+            return {
+                k: extract_value(v)
+                for k, v in val["value"]
+                if isinstance(v, dict)
+            }
+        return val.get("value", None)
+
+    return {
+        k: extract_value(v)
+        for k, v in record.get("value", [])
+    }
+
+def get_latest_file(folder: str, prefix: str) -> str | None:
+    """
+    Finds the most recent file matching a `prefix_MM_YYYY.csv` pattern.
+    """
     pattern = re.compile(rf"{re.escape(prefix)}_(\d{{2}})_(\d{{4}})\.csv")
-    files = [
-        f for f in os.listdir(folder)
-        if re.match(pattern, f)
-    ]
+    files = [f for f in os.listdir(folder) if re.match(pattern, f)]
 
     if not files:
         print(f"❌ No files found in {folder} matching prefix '{prefix}'.")
@@ -119,12 +124,41 @@ def get_latest_file(folder: str, prefix: str) -> str:
 
     files.sort(
         key=lambda x: (
-            int(re.search(pattern, x).group(2)),
-            int(re.search(pattern, x).group(1))
+            int(re.search(pattern, x).group(2)),  # Year
+            int(re.search(pattern, x).group(1))   # Month
         ),
         reverse=True
     )
 
-    latest_file = str(path_manager.get_path(folder, files[0]))
+    latest_file = os.path.join(folder, files[0])
     print(f"✅ Using latest file: {latest_file}")
     return latest_file
+
+def filter_unprocessed(values, column_name, output_path):
+    """
+    Generic deduplication utility to filter values not yet saved in a CSV column.
+    """
+    output_path = path_manager.get_path(output_path)
+    if not output_path.exists():
+        return values
+
+    existing_df = pd.read_csv(output_path)
+    if column_name not in existing_df.columns:
+        return values
+
+    existing = set(existing_df[column_name].astype(str).str.upper().str.strip())
+    remaining = [v for v in values if str(v).upper().strip() not in existing]
+
+    print(f"⚙️ Skipping {len(values) - len(remaining)} already-scraped {column_name.lower()}s.")
+    print(f"🔄 {len(remaining)} {column_name.lower()}s remaining to scrape.")
+    return remaining
+
+def get_latest_customers(latest_file: str):
+    df = pd.read_csv(latest_file)
+    if 'fullName' not in df.columns:
+        print("❌ 'fullName' column not found in the file.")
+        return []
+
+    customer_names = df['fullName'].dropna().apply(lambda x: " ".join(reversed(x.split(", "))).upper().strip())
+    print(f"✅ Extracted {len(customer_names)} customer names.")
+    return list(customer_names.unique())

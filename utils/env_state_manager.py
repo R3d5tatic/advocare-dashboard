@@ -33,7 +33,9 @@ def initialize_session_state():
         "proxy_pass": os.getenv("PROXY_PASS", ""),
         "proxy_host": os.getenv("PROXY_HOST", ""),
         "proxy_port": os.getenv("PROXY_PORT", "33335"),
-        "headless": os.getenv("HEADLESS", "True").lower() == "true"
+        "headless": os.getenv("SCRAPER_HEADLESS", "True").lower() == "true",
+        "debug": os.getenv("SCRAPER_DEBUG", "False").lower() == "false",
+        "debug_limit": os.getenv("SCRAPER_DEBUG_LIMIT", "10")
     }
     for key, val in default_settings.items():
         if key not in st.session_state:
@@ -46,4 +48,6 @@ def save_session_state_to_env():
     update_env_var("PROXY_PASS", st.session_state["proxy_pass"])
     update_env_var("PROXY_HOST", st.session_state["proxy_host"])
     update_env_var("PROXY_PORT", st.session_state["proxy_port"])
-    update_env_var("HEADLESS", str(st.session_state["headless"]).lower())
+    update_env_var("SCRAPER_HEADLESS", str(st.session_state["headless"]).lower())
+    update_env_var("SCRAPER_DEBUG", str(st.session_state["debug"]).lower())
+    update_env_var("SCRAPER_DEBUG_LIMIT", st.session_state["debug_limit"])

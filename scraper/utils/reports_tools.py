@@ -1,185 +1,157 @@
-import os
 import pandas as pd
-
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+import datetime
 
 from utils.path_manager import path_manager
-from .generic_tools import close_popups, wait_for_ajax
+from .generic_tools import close_popups, wait_for_ajax, flatten_kendo_record
 from .stealth_tools import random_human_delay
+from .browser_driver import patch_all_tabs_sleep
 
-# ───────────── Shared Section Metadata ─────────────
 REPORTS = {
-    "customers": {
-        "link": "/en-us/MyCustomer",
-    },
-    "new_customers": {
-        "link": "/en-us/NewCustomers",
-    },
-    "pcs_tracker": {
-        "link": "/en-us/TeamPCQualTracker",
-    }
+    "customers": {"link": "/en-us/MyCustomer"},
+    "new_customers": {"link": "/en-us/NewCustomers"},
+    "pcs_tracker": {"link": "/en-us/TeamPCQualTracker"},
 }
 
-def navigate_to_reports(driver):
-    random_human_delay()
-    close_popups(driver)
-
-    btn = WebDriverWait(driver, 10).until(
-        EC.element_to_be_clickable((
-            By.CSS_SELECTOR,
-            "button[aria-controls='account-details-7'], button[aria-controls='accounts-detail-btn-7']"
-        ))
-    )
-    btn.click()
+async def navigate_to_reports(tab):
+    await close_popups(tab)
+    btn = await tab.select("button[aria-controls='account-details-7'], button[aria-controls='accounts-detail-btn-7']")
+    await btn.click()
     print("✅ Reports accordion expanded.")
-
-    panel_id = (
-        "account-details-7"
-        if driver.find_elements(By.ID, "account-details-7")
-        else "accounts-detail-btn-7"
-    )
-    link = WebDriverWait(driver, 10).until(
-        EC.element_to_be_clickable((
-            By.CSS_SELECTOR,
-            f"div#{panel_id} a.b-account_subnav-link[target='_blank']"
-        ))
-    )
-    driver.execute_script("arguments[0].click();", link)
+    panel_id = "account-details-7" if await tab.select("#account-details-7") else "accounts-detail-btn-7"
+    link = await tab.select(f"div#{panel_id} a.b-account_subnav-link[target='_blank']")
+    await link.click()
+    await tab.sleep(random_human_delay(5, 8))
     print("✅ Clicked 'All Reports' (new tab opened).")
 
+async def switch_to_reports_tab(browser):
+    patch_all_tabs_sleep(browser)
+    if len(browser.tabs) >= 2:
+        tab = browser.tabs[1]
+        await tab.bring_to_front()
+        print("🔄 Switched to Reports tab via index.")
+        return tab
+    print("❌ Expected second tab not found. Defaulting to last tab.")
+    return browser.tabs[-1]
 
-def switch_to_reports_tab(driver):
-    close_popups(driver)
+async def go_back_to_reports_page(tab):
+    await tab.back()
+    await tab.sleep(random_human_delay(3, 5))
+    print("🔙 Returned to All Reports menu.")
 
-    original_handle = driver.current_window_handle
-    WebDriverWait(driver, 10).until(EC.number_of_windows_to_be(2))
-    for handle in driver.window_handles:
-        if handle != original_handle:
-            driver.switch_to.window(handle)
-            print("🔄 Switched to the All Reports tab.")
-            break
-
-
-def navigate_to_section(driver, section):
-    random_human_delay()
-    close_popups(driver)
-
-    href = REPORTS[section].get("link")
-
-    btn = WebDriverWait(driver, 10).until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, f"a.ReportButton[href='{href}']"))
-    )
-    btn.click()
+async def navigate_to_section(tab, section):
+    await close_popups(tab)
+    href = REPORTS[section]["link"]
+    btn = await tab.select(f"a.ReportButton[href='{href}']")
+    await btn.click()
+    await tab.sleep(random_human_delay(5, 8))
     print(f"✅ Navigated to {href}")
 
+async def get_latest_month(tab):
+    sel = await tab.select("select#selectMonth")
+    opts = await sel.query_selector_all("option")
+    if not opts:
+        raise ValueError("No month options found in #selectMonth")
+    await opts[0].update()
+    visible_text = opts[0].text.strip()
+    print(f"🕒 Latest month text: {visible_text}")
+    return visible_text
 
-def get_months(driver):
-    sel = WebDriverWait(driver, 10).until(
-        EC.presence_of_element_located((By.CSS_SELECTOR, "select#selectMonth"))
-    )
-    return [opt.get_attribute("value")
-            for opt in sel.find_elements(By.TAG_NAME, "option")
-            if opt.get_attribute("value")], sel
+async def scrape_pcs_tracker(tab, section, month_date_str):
+    try:
+        print("🔍 Waiting for PCS Tracker grid to load…")
+        await wait_for_ajax(tab)
 
-
-def extract_month_map(driver):
-    month_map = {}
-    month_options = driver.execute_script("""
-        return Array.from(document.querySelectorAll("#selectMonth option")).map(opt => ({
-            id: opt.value,
-            text: opt.textContent.trim()
-        }));
-    """)
-    for month in month_options:
-        month_map[month["id"]] = month["text"].replace("/", "_")
-    print(f"📅 Extracted Month Map: {month_map}")
-    return month_map
-
-
-def scrape_section(driver, section, debug):
-    random_human_delay()
-    close_popups(driver)
-
-    if section not in REPORTS:
-        print(f"Unsupported section: {section}")
-        return
-
-    section_dir = path_manager.get_path("data", section)
-    section_dir.mkdir(parents=True, exist_ok=True)
-
-    if section == "pcs_tracker":
-        try:
-            print("🔍 Waiting for PCS Tracker grid to load...")
-            wait_for_ajax(driver)
-
-            records = driver.execute_script("""
+        records = await tab.evaluate("""
+            (() => {
                 var grid = $("#grid").data("kendoGrid");
                 if (!grid) return [];
                 return grid.dataSource.view().map(item => item.toJSON());
-            """)
-            print(f"↳ Retrieved {len(records)} rows from PCS Tracker")
-
-            if not records:
-                print("⚠️ No records found.")
-                return
-
-            df = pd.json_normalize(records)
-            csv_path = path_manager.get_path("data", section, "advocare_pcs_discount_tracker.csv")
-            df.to_csv(csv_path, index=False)
-            print(f"✅ Saved PCS Tracker to {csv_path}")
-        except Exception as e:
-            print(f"❌ PCS Tracker error: {e}")
-        return
-
-    # Default section scraping (with month dropdown)
-    try:
-        months, sel = get_months(driver)
-        month_map = extract_month_map(driver)
-        latest_month = months[0]
-        month_date_str = month_map.get(str(latest_month), "Unknown_Month")
-
-        print(f"🕒 Selecting latest month {latest_month}…")
-        driver.execute_script(
-            "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change'));",
-            sel, latest_month
-        )
-        wait_for_ajax(driver)
-
-        print("🔍 Extracting grid records…")
-        records = driver.execute_script("""
-            var grid = $("#grid").data("kendoGrid");
-            if (!grid) return [];
-            return grid.dataSource.view().map(function(item) {
-                var raw = item.toJSON();
-                raw.lastOrderDate = item.lastOrderDate instanceof Date
-                    ? item.lastOrderDate.toISOString()
-                    : (typeof item.lastOrderDate === 'string' ? item.lastOrderDate : null);
-                return raw;
-            });
+            })();
         """)
 
+        if not records:
+            print("⚠️ No records found in PCS Tracker.")
+            return
+
+        records = [flatten_kendo_record(r) for r in records]
+        df = pd.json_normalize(records)
+
+        # Optional: Convert date fields
+        for col in ["startDate", "renewalDate", "startDateNoTime", "renewalDateNoTime"]:
+            if col in df.columns:
+                df[col] = pd.to_datetime(df[col], errors="coerce")
+
+        df["Month"] = month_date_str
+        csv_path = path_manager.get_path("data", f"advocare_{section}_{month_date_str}.csv")
+        df.to_csv(csv_path, index=False)
+        print(f"✅ Saved PCS Tracker to {csv_path}")
+        return csv_path
+
+    except Exception as e:
+        print(f"❌ PCS Tracker error: {e}")
+
+async def scrape_section(tab, section):
+    if section not in REPORTS:
+        print(f"Unsupported section: {section}")
+        return
+    
+    current_dt = datetime.datetime.now()
+    month_date_str = current_dt.strftime("%m_%Y")
+
+    if section == "pcs_tracker":
+        cvs_path = await scrape_pcs_tracker(tab, section, month_date_str)
+        return cvs_path
+
+    try:
+        latest_month = await get_latest_month(tab)
+        month_date_str = latest_month.replace("/", "_")
+        print(f"🕒 Selecting latest month {latest_month}…")
+
+        opts = await tab.query_selector_all("#selectMonth option")
+        for opt in opts:
+            await opt.update()
+            if opt.text.strip() == latest_month:
+                await opt.select_option()
+                print(f"✅ Selected month: {latest_month}")
+                break
+        else:
+            print(f"❌ Month {latest_month} not found in options")
+
+        await wait_for_ajax(tab)
+
+        print("🔍 Extracting grid records…")
+        records = await tab.evaluate("""
+            (() => {
+                const grid = $("#grid").data("kendoGrid");
+                if (!grid) return [];
+                return grid.dataSource.view().map(item => {
+                    const raw = item.toJSON();
+                    raw.lastOrderDate = item.lastOrderDate instanceof Date
+                        ? item.lastOrderDate.toISOString()
+                        : (typeof item.lastOrderDate === 'string' ? item.lastOrderDate : null);
+                    return raw;
+                });
+            })();
+        """)
+        if not isinstance(records, list):
+            print("❌ tab.evaluate returned non-list:", records)
+            return
         print(f"↳ Retrieved {len(records)} rows for {month_date_str}")
         if not records:
             print("⚠️ No data in grid.")
             return
-
+        
+        records = [flatten_kendo_record(r) for r in records]
         df = pd.json_normalize(records)
-        if "lastOrderDate" in df.columns:
-            df["lastOrderDate"] = pd.to_datetime(df["lastOrderDate"], errors="coerce")
-        if "renewalDate" in df.columns:
-            df["renewalDate"] = pd.to_datetime(df["renewalDate"], errors="coerce")
+        for col in ["lastOrderDate", "renewalDate"]:
+            if col in df.columns:
+                df[col] = pd.to_datetime(df[col], errors="coerce")
 
         df["Month"] = month_date_str
-        csv_filename = path_manager.get_path("data", section, f"advocare_{section}_{month_date_str}.csv")
-        df.to_csv(csv_filename, index=False)
-        print(f"✅ Saved report to {csv_filename}")
+        csv_path = path_manager.get_path("data", f"advocare_{section}_{month_date_str}.csv")
+        df.to_csv(csv_path, index=False)
+        print(f"✅ Saved report to {csv_path}")
+        return csv_path
 
     except Exception as e:
         print(f"❌ Unexpected error: {e}")
-
-    try:
-        driver.quit()
-    except Exception as e:
-        print(f"⚠️ Driver cleanup failed: {e}")

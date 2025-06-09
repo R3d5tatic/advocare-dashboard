@@ -3,18 +3,35 @@ name: Build and Deploy Docker Image to EC2 via Amazon ECR
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 env:
   APP_NAME: advocare-dashboard
   AWS_REGION: us-east-2
   EC2_HOST: ec2-18-220-228-132.us-east-2.compute.amazonaws.com
   ECR_REPO_NAME: regainflow/advocare
+  IMAGE_NAME: advocare
   IMAGE_TAG: latest
 
 jobs:
   build:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
+
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '[force-build]') ||
+      github.event_name == 'push' && (
+        contains(toJson(github.event.commits.*.modified), 'Dockerfile') ||
+        contains(toJson(github.event.commits.*.modified), 'app.py') ||
+        contains(toJson(github.event.commits.*.modified), 'pyproject.toml') ||
+        contains(toJson(github.event.commits.*.modified), 'uv.lock') ||
+        contains(toJson(github.event.commits.*.modified), 'utils/') ||
+        contains(toJson(github.event.commits.*.modified), 'scraper/') ||
+        contains(toJson(github.event.commits.*.modified), 'email_automation/') ||
+        contains(toJson(github.event.commits.*.modified), 'social_media_automation/') ||
+        contains(toJson(github.event.commits.*.modified), 'pages/')
+      )
 
     steps:
       - name: Checkout code
@@ -64,6 +81,7 @@ jobs:
     name: Deploy on EC2
     needs: build
     runs-on: ubuntu-latest
+    if: always() # Always run deploy even if build was skipped
 
     steps:
       - name: Set up SSH key
@@ -79,6 +97,7 @@ jobs:
             export AWS_REGION="${{ env.AWS_REGION }}"
             export APP_NAME="${{ env.APP_NAME }}"
             export ECR_REGISTRY="${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com"
+            export IMAGE_NAME="${{ env.IMAGE_NAME }}"
             export IMAGE_URI="$ECR_REGISTRY/${{ env.ECR_REPO_NAME }}:${{ env.IMAGE_TAG }}"
 
             docker system prune -af --volumes
@@ -88,12 +107,15 @@ jobs:
 
             docker pull $IMAGE_URI
 
-            docker stop $APP_NAME || true && docker rm $APP_NAME || true
+            docker stop $IMAGE_NAME || true && docker rm $IMAGE_NAME || true
 
             docker run -d --restart unless-stopped \
-              --env-file /home/ubuntu/secrets/.env \
-              -v /home/ubuntu/secrets/config.yml:/$APP_NAME/secrets/config.yml \
+              --env-file /home/ubuntu/init_advocare/secrets/.env \
+              -v /home/ubuntu/init_advocare/secrets/config.yml:/$APP_NAME/secrets/config.yml \
+              -v /home/ubuntu/init_advocare/data:/$APP_NAME/data \
+              -v /home/ubuntu/init_advocare/logs/scraper:/$APP_NAME/scraper/logs \
+              -v /home/ubuntu/init_advocare/logs/email_automation:/$APP_NAME/email_automation/logs \
               -p 8501:8501 \
-              --name $APP_NAME \
+              --name $IMAGE_NAME \
               $IMAGE_URI
           EOF
