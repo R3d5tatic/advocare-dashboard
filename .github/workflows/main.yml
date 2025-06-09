@@ -22,15 +22,15 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       contains(github.event.head_commit.message, '[force-build]') ||
       github.event_name == 'push' && (
-        contains(toJson(github.event.commits.*.modified), 'Dockerfile') ||
-        contains(toJson(github.event.commits.*.modified), 'app.py') ||
-        contains(toJson(github.event.commits.*.modified), 'pyproject.toml') ||
-        contains(toJson(github.event.commits.*.modified), 'uv.lock') ||
-        contains(toJson(github.event.commits.*.modified), 'utils/') ||
-        contains(toJson(github.event.commits.*.modified), 'scraper/') ||
-        contains(toJson(github.event.commits.*.modified), 'email_automation/') ||
-        contains(toJson(github.event.commits.*.modified), 'social_media_automation/') ||
-        contains(toJson(github.event.commits.*.modified), 'pages/')
+        contains(join(github.event.commits.*.modified, ','), 'Dockerfile') ||
+        contains(join(github.event.commits.*.modified, ','), 'app.py') ||
+        contains(join(github.event.commits.*.modified, ','), 'pyproject.toml') ||
+        contains(join(github.event.commits.*.modified, ','), 'uv.lock') ||
+        contains(join(github.event.commits.*.modified, ','), 'utils/') ||
+        contains(join(github.event.commits.*.modified, ','), 'scraper/') ||
+        contains(join(github.event.commits.*.modified, ','), 'email_automation/') ||
+        contains(join(github.event.commits.*.modified, ','), 'social_media_automation/') ||
+        contains(join(github.event.commits.*.modified, ','), 'pages/')
       )
 
     steps:
