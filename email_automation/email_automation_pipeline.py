@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import logging
-from pathlib import Path
-from typing import Dict, List, Optional
-from datetime import datetime
+from typing import Dict, Optional
 
 from utils.path_manager import path_manager
 from .utils.CustomerDataManager import CustomerDataManager
