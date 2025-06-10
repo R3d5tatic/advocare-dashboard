@@ -251,7 +251,7 @@ async def run_all(headless=True, debug=False, debug_limit=10):
     }
 
     # # === Run Reports Batch ===
-    # await scrape_reports_batch(username, password, proxy_config, headless, log_func=log_func)
+    await scrape_reports_batch(username, password, proxy_config, headless, log_func=log_func)
 
     my_customers = get_latest_file("data", "advocare_customers")
     new_customers = get_latest_file("data", "advocare_new_customers")
