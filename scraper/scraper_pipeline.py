@@ -46,8 +46,6 @@ async def scrape_reports_batch(
         log_func("❌ Login failed.")
         return {}
 
-    scraped_paths = {}
-
     try:
         log_func("📡 Navigating to Reports page...")
         await navigate_to_reports(tab)
@@ -75,7 +73,6 @@ async def scrape_reports_batch(
                 path = await scrape_section(tab, section)
 
                 if path:
-                    scraped_paths[section] = str(path)
                     log_func(f"✅ Saved `{section}` data to {path}")
                 else:
                     log_func(f"⚠️ No data returned from `{section}` scrape.")
@@ -83,8 +80,6 @@ async def scrape_reports_batch(
                 log_func(f"❌ Failed to scrape {section}: {type(e).__name__}: {e}")
     finally:
         await shutdown_browser(browser, log_func=log_func)
-
-    return scraped_paths
 
 async def scrape_all_customer_orders(
     my_customers_file,
@@ -206,7 +201,6 @@ def generate_profiles(
     required_files = {
         "My Customers": my_customers,
         "Preferred Orders": preferred_orders,
-        "Retail Orders": retail_orders,
         "Order Details": order_details,
         "Discount Tracker": pcs_tracker,
     }
@@ -220,6 +214,11 @@ def generate_profiles(
     if missing_required:
         log_func("⛔ Aborting profile generation due to missing files.")
         return
+
+    # Optional retail_orders
+    if not retail_orders or not path_manager.get_path(retail_orders).exists():
+        log_func(f"⚠️ Retail Orders file missing — skipping enrichment: {retail_orders}")
+        retail_orders = None
 
     # Optional new_customers file
     if not new_customers or not path_manager.get_path(new_customers).exists():
@@ -251,11 +250,12 @@ async def run_all(headless=True, debug=False, debug_limit=10):
         "port": os.getenv("PROXY_PORT", "33335"),
     }
 
-    # === Run Reports Batch ===
-    scraped_paths = await scrape_reports_batch(username, password, proxy_config, headless, log_func=log_func)
-    my_customers = scraped_paths.get("customers")
-    new_customers = scraped_paths.get("new_customers")
-    pcs_tracker = scraped_paths.get("pcs_tracker")
+    # # === Run Reports Batch ===
+    # await scrape_reports_batch(username, password, proxy_config, headless, log_func=log_func)
+
+    my_customers = get_latest_file("data", "advocare_customers")
+    new_customers = get_latest_file("data", "advocare_new_customers")
+    pcs_tracker = get_latest_file("data", "advocare_pcs_tracker")
 
     # === Scrape Preferred + Retail Orders ===
     await scrape_all_customer_orders(
@@ -270,10 +270,9 @@ async def run_all(headless=True, debug=False, debug_limit=10):
         log_func=log_func
     )
 
-    # === Resolve Order CSV Paths ===
+    # # === Resolve Order CSV Paths ===
     preferred_orders = get_latest_file("data", "advocare_preferred_orders")
     retail_orders = get_latest_file("data", "advocare_retail_orders")
-    order_details = get_latest_file("data", "order_details")
 
     # === Scrape Order Details ===
     await scrape_all_customer_order_details(
@@ -288,6 +287,8 @@ async def run_all(headless=True, debug=False, debug_limit=10):
         log_func=log_func
     )
 
+    order_details = get_latest_file("data", "order_details")
+
     # === Generate Profiles ===
     generate_profiles(
         my_customers=my_customers,
@@ -301,9 +302,14 @@ async def run_all(headless=True, debug=False, debug_limit=10):
 
 if __name__ == "__main__":
     load_env()
-    headless = os.getenv("SCRAPER_HEADLESS", "true").lower() == "true"
-    debug = os.getenv("SCRAPER_DEBUG", "false").lower() == "false"
-    debug_limit = int(os.getenv("SCRAPER_DEBUG_LIMIT", "10"))
+    # headless = os.getenv("SCRAPER_HEADLESS", "true").lower() == "true"
+    headless = True
+
+    debug = True
+    # debug = os.getenv("SCRAPER_DEBUG", "false").lower() == "false"
+    
+    debug_limit = 3
+    # debug_limit = int(os.getenv("SCRAPER_DEBUG_LIMIT", "10"))
 
     asyncio.run(run_all(
         headless=headless,

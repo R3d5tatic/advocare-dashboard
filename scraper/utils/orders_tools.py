@@ -22,7 +22,17 @@ async def search_customer_orders(tab, customer_name):
     print(f"🔍 Searching for orders of {customer_name}...")
 
     # clear search input just in case
-    form = await tab.select("form.b-search_input.b-history_search-form")
+    form = None
+    for _ in range(3):  # try up to 3 times
+        form = await tab.select("form.b-search_input.b-history_search-form")
+        if form:
+            break
+        await tab.sleep(1)
+
+    if not form:
+        print(f"❌ Form not found on {tab.url}")
+        return False
+    
     input_box = await form.query_selector("input#order-history-search-input")
     search_btn = await form.query_selector("button.history_search-submit")
     

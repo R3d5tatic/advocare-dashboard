@@ -8,15 +8,15 @@ This Streamlit-powered dashboard helps AdvoCare distributors automate customer e
 
 This app is built from three automation pipelines:
 
-### 1. [📧 Email Automation](src/email_automation/README.md)
+### 1. [📧 Email Automation](email_automation/README.md)
 
 Generate and send campaign-based, personalized emails for new, dormant, and active customers — powered by OpenAI personalization, SMTP delivery, and customer history.
 
-### 2. [🎥 Social Media Automation](src/social_media_automation/README.md)
+### 2. [🎥 Social Media Automation](social_media_automation/README.md)
 
 Build short-form video scripts and caption content using AI prompts, product metadata, and user-defined campaigns. Exports to platforms like Instagram, YouTube, and TikTok.
 
-### 3. [🕷️ Data Scraper](src/scraper/README.md)
+### 3. [🕷️ Data Scraper](scraper/README.md)
 
 Fully automated headless browser scraping of AdvoCare reports, orders, and customer histories. Output CSVs are the foundation for email and social workflows.
 
