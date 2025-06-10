@@ -1,207 +1,102 @@
-# AdvoCare Dashboard
+# 📊 AdvoCare Automation Dashboard
 
-A comprehensive automation dashboard for managing customer communications and marketing campaigns.
+This Streamlit-powered dashboard helps AdvoCare distributors automate customer engagement across email and social media while scraping fresh data from their back office portal.
 
-## Email Automation System
+---
 
-The email automation system is designed to intelligently manage customer communications through a sophisticated pipeline that ensures timely, relevant, and non-spammy interactions.
+## 🧠 Core Modules
 
-### Pipeline Overview
+This app is built from three automation pipelines:
 
-1. **Data Collection & Processing**
-   - Scraper collects latest customer data from AdvoCare system
-   - Customer data is processed and stored in `customer_info.json`
-   - Data includes purchase history, customer type, discount levels, and communication history
+### 1. [📧 Email Automation](src/email_automation/README.md)
 
-2. **Customer Data Management**
-   - `CustomerDataManager` maintains and updates customer records
-   - Tracks email history, follow-up sequences, and campaign eligibility
-   - Updates customer segments and purchase metrics
-   - Prevents email fatigue through cooldown periods and campaign prioritization
+Generate and send campaign-based, personalized emails for new, dormant, and active customers — powered by OpenAI personalization, SMTP delivery, and customer history.
 
-3. **Campaign Management**
-   - Three main campaign types:
-     - **New Customer**: Welcome sequence for first-time customers
-     - **Dormant**: Re-engagement for inactive customers
-     - **Level Up**: Encouragement for customers close to next discount tier
-   - Each campaign has configurable:
-     - Cooldown periods
-     - Follow-up sequences
-     - Eligibility criteria
+### 2. [🎥 Social Media Automation](src/social_media_automation/README.md)
 
-4. **Email Generation & Personalization**
-   - Templates are dynamically selected based on customer data
-   - AI-powered personalization using customer purchase history
-   - Smart content selection based on customer preferences
-   - Follow-up sequences with increasing urgency
+Build short-form video scripts and caption content using AI prompts, product metadata, and user-defined campaigns. Exports to platforms like Instagram, YouTube, and TikTok.
 
-5. **Delivery & Tracking**
-   - Test mode available for safe testing
-   - SMTP integration for reliable delivery
-   - Comprehensive tracking of:
-     - Email history
-     - Campaign participation
-     - Follow-up sequence progress
-     - Customer responses
+### 3. [🕷️ Data Scraper](src/scraper/README.md)
 
-### Key Features
+Fully automated headless browser scraping of AdvoCare reports, orders, and customer histories. Output CSVs are the foundation for email and social workflows.
 
-- **Smart Eligibility**: Customers are only included in campaigns they qualify for
-- **Anti-Spam Protection**: Built-in cooldown periods and campaign prioritization
-- **Follow-up Sequences**: Automated follow-ups with increasing urgency
-- **Test Mode**: Safe testing environment before production deployment
-- **Data-Driven**: All decisions based on customer purchase history and behavior
+---
 
-### Configuration
+## 🖥️ Streamlit Pages
 
-The system is configured through `automation_config.json` which controls:
-- Campaign parameters
-- Cooldown periods
-- Follow-up sequences
-- Email templates
-- Delivery settings
+All Streamlit views live under `pages/` and are auto-registered by Streamlit.
 
-### Usage
+| Page              | Description                                                |
+| ----------------- | ---------------------------------------------------------- |
+| `home.py`         | High-level customer metrics and segmentation dashboard     |
+| `email.py`        | Run, preview, and send email campaigns and follow-ups      |
+| `social_media.py` | Build and manage AI-generated social media scripts         |
+| `scraping.py`     | Trigger scraping pipeline, load credentials, and view logs |
+| `products.py`     | Manage product catalog used in email and video campaigns   |
 
-1. **Setup**
-   ```bash
-   # Install dependencies
-   pip install -r requirements.txt
-   
-   # Configure settings
-   cp .env.example .env
-   # Edit .env with your settings
-   ```
+---
 
-2. **Running Campaigns**
-   - Use the Streamlit dashboard (`streamlit run app.py`)
-   - Select campaign type
-   - Choose test/production mode
-   - Monitor results in real-time
+## 🔧 Configuration and State
 
-3. **Monitoring**
-   - Track campaign performance
-   - Monitor customer engagement
-   - Review email history
-   - Analyze follow-up effectiveness
+* All persistent state is managed with `.env`, `customer_info.json`, and campaign/script JSONs
+* Runtime state is controlled using Streamlit `session_state`
 
-### Data Flow
+### `.env` Variables
 
-1. Scraper → Customer Data
-2. Customer Data → Eligibility Check
-3. Eligibility → Campaign Selection
-4. Campaign → Template Selection
-5. Template → Personalization
-6. Personalization → Delivery
-7. Delivery → Customer History Update
-
-### Coming Soon
-
-- Social Media Automation
-- Advanced Analytics
-- A/B Testing
-- Custom Campaign Builder
-
-## Contributing
-
-Please read CONTRIBUTING.md for details on our code of conduct and the process for submitting pull requests.
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE.md file for details
+```env
+ADVOCARE_USERNAME=...
+PROXY_HOST=...
+SCRAPER_HEADLESS=true
+SCRAPER_DEBUG=false
 ```
-advocare-dashboard
-├─ .python-version
-├─ app.py
-├─ data
-│  └─ products.json
-├─ Dockerfile
-├─ pages
-│  ├─ email.py
-│  ├─ home.py
-│  ├─ products.py
-│  ├─ scraping.py
-│  └─ social_media.py
-├─ pyproject.toml
-├─ README.md
-├─ src
-│  ├─ email_automation
-│  │  ├─ campaigns
-│  │  │  ├─ dormant
-│  │  │  │  ├─ email_templates
-│  │  │  │  │  ├─ follow_up_1.txt
-│  │  │  │  │  ├─ follow_up_2.txt
-│  │  │  │  │  └─ intro_email.txt
-│  │  │  │  ├─ intro.txt
-│  │  │  │  └─ prompt_templates
-│  │  │  │     └─ recommendation.txt
-│  │  │  ├─ level_up
-│  │  │  │  ├─ email_templates
-│  │  │  │  │  ├─ follow_up_1.txt
-│  │  │  │  │  ├─ follow_up_2.txt
-│  │  │  │  │  └─ intro_email.txt
-│  │  │  │  └─ prompt_templates
-│  │  │  │     └─ recommendation.txt
-│  │  │  └─ new
-│  │  │     ├─ email_templates
-│  │  │     │  ├─ follow_up_1.txt
-│  │  │     │  ├─ follow_up_2.txt
-│  │  │     │  ├─ intro_email.txt
-│  │  │     │  └─ intro_no_purchase.txt
-│  │  │     └─ prompt_templates
-│  │  │        └─ recommendation.txt
-│  │  ├─ clients
-│  │  │  ├─ OpenAIClient.py
-│  │  │  ├─ SMTPClient.py
-│  │  │  └─ __init__.py
-│  │  ├─ config
-│  │  │  ├─ automation_config.json
-│  │  │  ├─ campaign_config.json
-│  │  │  ├─ customer_responses.json
-│  │  │  └─ smtp_config.json
-│  │  ├─ email_automation_pipeline.py
-│  │  ├─ README.md
-│  │  ├─ utils
-│  │  │  ├─ CampaignExecutor.py
-│  │  │  ├─ CustomerDataManager.py
-│  │  │  ├─ CustomerResponseManager.py
-│  │  │  ├─ EmailPersonalization.py
-│  │  │  ├─ EmailTemplate.py
-│  │  │  ├─ FollowUpExecutor.py
-│  │  │  ├─ TemplateHandler.py
-│  │  │  └─ __init__.py
-│  │  └─ __init__.py
-│  ├─ scraper
-│  │  ├─ scraper_pipline.py
-│  │  ├─ utils
-│  │  │  ├─ browser_driver.py
-│  │  │  ├─ generic_tools.py
-│  │  │  ├─ log_writer.py
-│  │  │  ├─ metrics_builder.py
-│  │  │  ├─ orders_tools.py
-│  │  │  ├─ reports_tools.py
-│  │  │  ├─ stealth_tools.py
-│  │  │  └─ __init__.py
-│  │  └─ __init__.py
-│  └─ social_media_automation
-│     ├─ clients
-│     │  ├─ OpenAIClient.py
-│     │  └─ __init__.py
-│     ├─ config
-│     │  └─ campaigns.json
-│     ├─ utils
-│     │  ├─ CampaignManager.py
-│     │  ├─ ContentScriptManager.py
-│     │  ├─ global_utils.py
-│     │  ├─ PromptManager.py
-│     │  └─ __init__.py
-│     └─ __init__.py
-├─ utils
-│  ├─ env_state_manager.py
-│  ├─ log_writer.py
-│  ├─ path_manager.py
-│  ├─ products_state_manager.py
-│  └─ result.py
-└─ uv.lock
 
+These are automatically saved/loaded using `env_state_manager.py`.
+
+---
+
+## 🚀 Getting Started
+
+```bash
+# From root directory
+uv venv
+uv pip install -r requirements.txt
+
+streamlit run app.py
 ```
+
+---
+
+## 📦 Outputs
+
+All generated data is saved under `data/`:
+
+* `customer_profiles_<MM_YYYY>.csv` — enriched output from scraper + segmentation
+* `customer_info.json` — dynamic state file for email eligibility and tracking
+* `products.json` — editable product catalog for campaigns
+* `campaigns.json` — social media campaign definitions and script logs
+
+---
+
+## 📁 Developer Shortcuts
+
+```bash
+# Run full scraping pipeline
+uv run -m scraper.scraper_pipeline
+
+# Run email automation in test mode
+uv run -m email_automation.email_automation_pipeline --mode all --debug
+```
+
+---
+
+## 🧭 Module Docs
+
+* [📧 Email Automation](src/email_automation/README.md)
+* [🎥 Social Media Automation](src/social_media_automation/README.md)
+* [🕷️ Scraper Pipeline](src/scraper/README.md)
+
+---
+
+## 🪪 License
+
+MIT License — see [LICENSE](LICENSE.md)
