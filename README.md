@@ -91,9 +91,9 @@ uv run -m email_automation.email_automation_pipeline --mode all --debug
 
 ## 🧭 Module Docs
 
-* [📧 Email Automation](src/email_automation/README.md)
-* [🎥 Social Media Automation](src/social_media_automation/README.md)
-* [🕷️ Scraper Pipeline](src/scraper/README.md)
+* [📧 Email Automation](email_automation/README.md)
+* [🎥 Social Media Automation](social_media_automation/README.md)
+* [🕷️ Scraper Pipeline](scraper/README.md)
 
 ---
 

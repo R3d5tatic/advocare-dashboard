@@ -6,7 +6,7 @@ from utils.log_writer import make_dual_logger
 from utils.path_manager import path_manager
 from utils.env_state_manager import initialize_session_state, save_session_state_to_env
 from scraper.utils.browser_driver import run_async
-from scraper.scraper_pipline import (
+from scraper.scraper_pipeline import (
     scrape_reports_batch,
     scrape_all_customer_orders,
     scrape_all_customer_order_details,
