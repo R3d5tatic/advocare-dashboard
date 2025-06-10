@@ -1,0 +1,14 @@
+[23:10:25] 🔐 Launching browser and logging in...
+[23:11:03] 📂 Loaded My Customers file: data\advocare_customers_06_2025.csv
+[23:11:03] ⚠️ New Customers file missing or empty — skipping.
+[23:11:03] 👥 Total customer names to search: 114
+[23:11:25] ✅ Navigated to preferred_orders page.
+[23:11:25] 🧪 Debug mode: limiting to first 5 customer orders.
+[23:12:30] 📊 Scraping completed.
+[23:12:30] 👥 Total customer names to search: 114
+[23:12:50] ✅ Navigated to retail_orders page.
+[23:12:50] 🧪 Debug mode: limiting to first 5 customer orders.
+[23:13:42] 📊 Scraping completed.
+[23:13:42] 🧹 Attempting to close browser...
+[23:13:42] ✅ Browser closed successfully.
+[23:13:42] ✅ Preferred and Retail customer orders scraped and browser closed.

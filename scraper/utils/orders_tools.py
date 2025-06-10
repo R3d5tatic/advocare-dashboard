@@ -66,7 +66,7 @@ async def search_customer_orders(tab, customer_name):
             await tab.sleep(delay)
 
         await search_btn.click()
-        await tab.sleep(random_human_delay(.8, 1))
+        await tab.sleep(random_human_delay(2, 4))
 
         # Check if any results were returned
         total_elem = await tab.select("span.b-history_search-total")
