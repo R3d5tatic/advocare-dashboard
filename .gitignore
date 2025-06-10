@@ -36,9 +36,9 @@ social_media_automation/data/
 # proxy plugin
 scraper/*proxy_auth_ext
 
-# exclude any data generated from app
-data/advocare_*
-data/customer_*
-data/order_*
-data/historical_data/*
+# Ignore everything in data/
+data/*
+
+# But keep products.json
+!data/products.json
 
