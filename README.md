@@ -109,3 +109,99 @@ Please read CONTRIBUTING.md for details on our code of conduct and the process f
 ## License
 
 This project is licensed under the MIT License - see the LICENSE.md file for details
+```
+advocare-dashboard
+├─ .python-version
+├─ app.py
+├─ data
+│  └─ products.json
+├─ Dockerfile
+├─ pages
+│  ├─ email.py
+│  ├─ home.py
+│  ├─ products.py
+│  ├─ scraping.py
+│  └─ social_media.py
+├─ pyproject.toml
+├─ README.md
+├─ src
+│  ├─ email_automation
+│  │  ├─ campaigns
+│  │  │  ├─ dormant
+│  │  │  │  ├─ email_templates
+│  │  │  │  │  ├─ follow_up_1.txt
+│  │  │  │  │  ├─ follow_up_2.txt
+│  │  │  │  │  └─ intro_email.txt
+│  │  │  │  ├─ intro.txt
+│  │  │  │  └─ prompt_templates
+│  │  │  │     └─ recommendation.txt
+│  │  │  ├─ level_up
+│  │  │  │  ├─ email_templates
+│  │  │  │  │  ├─ follow_up_1.txt
+│  │  │  │  │  ├─ follow_up_2.txt
+│  │  │  │  │  └─ intro_email.txt
+│  │  │  │  └─ prompt_templates
+│  │  │  │     └─ recommendation.txt
+│  │  │  └─ new
+│  │  │     ├─ email_templates
+│  │  │     │  ├─ follow_up_1.txt
+│  │  │     │  ├─ follow_up_2.txt
+│  │  │     │  ├─ intro_email.txt
+│  │  │     │  └─ intro_no_purchase.txt
+│  │  │     └─ prompt_templates
+│  │  │        └─ recommendation.txt
+│  │  ├─ clients
+│  │  │  ├─ OpenAIClient.py
+│  │  │  ├─ SMTPClient.py
+│  │  │  └─ __init__.py
+│  │  ├─ config
+│  │  │  ├─ automation_config.json
+│  │  │  ├─ campaign_config.json
+│  │  │  ├─ customer_responses.json
+│  │  │  └─ smtp_config.json
+│  │  ├─ email_automation_pipeline.py
+│  │  ├─ README.md
+│  │  ├─ utils
+│  │  │  ├─ CampaignExecutor.py
+│  │  │  ├─ CustomerDataManager.py
+│  │  │  ├─ CustomerResponseManager.py
+│  │  │  ├─ EmailPersonalization.py
+│  │  │  ├─ EmailTemplate.py
+│  │  │  ├─ FollowUpExecutor.py
+│  │  │  ├─ TemplateHandler.py
+│  │  │  └─ __init__.py
+│  │  └─ __init__.py
+│  ├─ scraper
+│  │  ├─ scraper_pipline.py
+│  │  ├─ utils
+│  │  │  ├─ browser_driver.py
+│  │  │  ├─ generic_tools.py
+│  │  │  ├─ log_writer.py
+│  │  │  ├─ metrics_builder.py
+│  │  │  ├─ orders_tools.py
+│  │  │  ├─ reports_tools.py
+│  │  │  ├─ stealth_tools.py
+│  │  │  └─ __init__.py
+│  │  └─ __init__.py
+│  └─ social_media_automation
+│     ├─ clients
+│     │  ├─ OpenAIClient.py
+│     │  └─ __init__.py
+│     ├─ config
+│     │  └─ campaigns.json
+│     ├─ utils
+│     │  ├─ CampaignManager.py
+│     │  ├─ ContentScriptManager.py
+│     │  ├─ global_utils.py
+│     │  ├─ PromptManager.py
+│     │  └─ __init__.py
+│     └─ __init__.py
+├─ utils
+│  ├─ env_state_manager.py
+│  ├─ log_writer.py
+│  ├─ path_manager.py
+│  ├─ products_state_manager.py
+│  └─ result.py
+└─ uv.lock
+
+```

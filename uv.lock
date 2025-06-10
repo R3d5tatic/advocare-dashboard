@@ -16,7 +16,6 @@ dependencies = [
     { name = "setuptools" },
     { name = "streamlit" },
     { name = "streamlit-authenticator" },
-    { name = "tqdm" },
 ]
 
 [package.metadata]
@@ -31,7 +30,6 @@ requires-dist = [
     { name = "setuptools", specifier = ">=80.4.0" },
     { name = "streamlit", specifier = ">=1.45.1" },
     { name = "streamlit-authenticator", specifier = ">=0.4.2" },
-    { name = "tqdm", specifier = ">=4.67.1" },
 ]
 
 [[package]]
