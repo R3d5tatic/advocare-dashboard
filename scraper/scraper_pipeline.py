@@ -302,14 +302,9 @@ async def run_all(headless=True, debug=False, debug_limit=10):
 
 if __name__ == "__main__":
     load_env()
-    # headless = os.getenv("SCRAPER_HEADLESS", "true").lower() == "true"
-    headless = True
-
-    debug = True
-    # debug = os.getenv("SCRAPER_DEBUG", "false").lower() == "false"
-    
-    debug_limit = 3
-    # debug_limit = int(os.getenv("SCRAPER_DEBUG_LIMIT", "10"))
+    headless = os.getenv("SCRAPER_HEADLESS", "true").lower() == "true"
+    debug = os.getenv("SCRAPER_DEBUG", "false").lower() == "false"
+    debug_limit = int(os.getenv("SCRAPER_DEBUG_LIMIT", "10"))
 
     asyncio.run(run_all(
         headless=headless,
