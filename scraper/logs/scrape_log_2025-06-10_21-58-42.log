@@ -1,6 +1,0 @@
-[21:58:42] === [2] Scraping Customer Orders ===
-[21:58:42] 🔐 Launching browser and logging in...
-[21:59:21] 📂 Loaded My Customers file: data\advocare_customers_06_2025.csv
-[21:59:21] ⚠️ New Customers file missing or empty — skipping.
-[21:59:21] 👥 Total customer names to search for preferred_orders: 64
-[21:59:34] ✅ Navigated to preferred_orders page.
