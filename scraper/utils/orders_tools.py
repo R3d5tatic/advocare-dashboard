@@ -71,23 +71,31 @@ async def search_customer_orders(tab, customer_name):
             print(f"⚠️ Failed to select 'Last 12 Months' filter: {e}")
 
         # Send customer name
-        for i, c in enumerate(customer_name):
+        for _, c in enumerate(customer_name):
             await input_box.send_keys(c)
             await tab.sleep(random_human_delay(0.3, 0.6))
 
         await search_btn.click()
-        await tab.sleep(random_human_delay(2, 4))
 
-        # Check if any results were returned
-        total_elem = await tab.select("span.b-history_search-total")
-        if total_elem:
-            total_text = total_elem.text.strip().lower()
-            if total_text == "0 orders":
-                print(f"⚠️ {customer_name} has 0 orders — skipping.")
-                return False
-            else:
-                return True
-        
+        # Wait for total element to load (max 6s)
+        total_elem = None
+        for _ in range(12):
+            total_elem = await tab.select("span.b-history_search-total")
+            if total_elem:
+                total_text = total_elem.text.strip().lower()
+                if total_text != "":
+                    break
+            await tab.sleep(0.5)
+
+        if not total_elem:
+            print(f"⚠️ No total orders element found for {customer_name} — assuming no results.")
+            return False
+
+        total_text = total_elem.text.strip().lower()
+        if total_text == "0 orders":
+            print(f"⚠️ {customer_name} has 0 orders — skipping.")
+            return False
+
         return True
     except Exception as e:
         print(f"❌ Error searching for {customer_name}: {e}")
