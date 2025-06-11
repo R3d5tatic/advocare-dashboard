@@ -7,9 +7,8 @@ from .stealth_tools import random_human_delay
 from .generic_tools import close_popups
 
 ORDERS = {
-    "my_orders": "/orders",
-    "preferred_orders": "/pchistory",
-    "retail_orders": "/retailhistory"
+    "preferred_orders": "/pchistory/",
+    "retail_orders": "/retailhistory/"
 }
 
 async def navigate_to_orders(tab, sub_menu, log_func=print):

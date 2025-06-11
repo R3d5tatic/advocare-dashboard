@@ -51,3 +51,4 @@ def save_session_state_to_env():
     update_env_var("SCRAPER_HEADLESS", str(st.session_state["headless"]).lower())
     update_env_var("SCRAPER_DEBUG", str(st.session_state["debug"]).lower())
     update_env_var("SCRAPER_DEBUG_LIMIT", st.session_state["debug_limit"])
+

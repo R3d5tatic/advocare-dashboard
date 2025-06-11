@@ -1,5 +1,6 @@
 import os
 import sys
+import argparse
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))) #TODO: fix this skib workaround
 
@@ -91,58 +92,59 @@ async def scrape_all_customer_orders(
     debug=False,
     debug_limit=10,
     log_func=print,
+    sub_menu=None,
     _retry=False
 ):
     if _retry:
         log_func("🔁 Retrying scrape_all_customer_orders due to session timeout...")
-    
+
     log_func("🔐 Launching browser and logging in...")
     browser, tab = await login_to_advocare(username, password, proxy_config, headless=headless)
     if not browser or not tab:
         log_func("❌ Login failed.")
         return
 
-    customer_names = []
-
-    for file_label, file_path in [("My Customers", my_customers_file), ("New Customers", new_customers_file)]:
-        if file_path and path_manager.get_path(file_path).exists():
-            customer_names += get_latest_customers(file_path)
-            log_func(f"📂 Loaded {file_label} file: {file_path}")
-        else:
-            log_func(f"⚠️ {file_label} file missing or empty — skipping.")
-
-    if not customer_names:
-        log_func("❌ No customer names found to scrape orders. Aborting.")
-        await shutdown_browser(browser, log_func)
-        return
-
-    sub_menu = ["preferred_orders", "retail_orders"]
+    sub_menu = sub_menu or ["preferred_orders", "retail_orders"]
     for menu in sub_menu:
+        # ⛏ Rebuild full customer list per menu
+        customer_names = []
+        for file_label, file_path in [("My Customers", my_customers_file), ("New Customers", new_customers_file)]:
+            if file_path and path_manager.get_path(file_path).exists():
+                customer_names += get_latest_customers(file_path)
+                log_func(f"📂 Loaded {file_label} file: {file_path}")
+            else:
+                log_func(f"⚠️ {file_label} file missing or empty — skipping.")
+
+        if not customer_names:
+            log_func(f"❌ No customer names found to scrape orders for {menu}. Skipping.")
+            continue
+
+        # 🔍 Filter by output path for this menu
         output_path = f"data/advocare_{menu}_{pd.Timestamp.now().strftime('%m_%Y')}.csv"
         filtered_names = filter_unprocessed(customer_names, "Customer Name", output_path)
 
         if not filtered_names:
             log_func(f"✅ All {menu.replace('_', ' ')} already scraped. Nothing to do.")
             continue
-        
+
         log_func(f"👥 Total customer names to search for {menu}: {len(filtered_names)}")
-        
+
         success = await navigate_to_orders(tab, menu, log_func=log_func)
-        
+
         if not success:
             log_func(f"❌ Could not navigate to {menu} page.")
             await shutdown_browser(browser, log_func)
-            return 
-        
+            return
+
         result = await scrape_customer_orders(
-            tab, 
-            menu, 
-            customer_names, 
-            debug, 
-            debug_limit, 
-            log_func
+            tab,
+            menu,
+            customer_names=filtered_names,  # ✅ Pass filtered list
+            debug=debug,
+            debug_limit=debug_limit,
+            log_func=log_func
         )
-        
+
         if result == "session_expired":
             await shutdown_browser(browser, log_func)
             return await scrape_all_customer_orders(
@@ -155,6 +157,7 @@ async def scrape_all_customer_orders(
                 debug,
                 debug_limit,
                 log_func,
+                sub_menu=sub_menu,
                 _retry=True
             )
 
@@ -270,7 +273,7 @@ def generate_profiles(
 
     log_func("✅ Customer profiles pipeline complete.")
 
-async def run_all(headless=True, debug=False, debug_limit=10, stage="all"):
+async def run_all(headless=True, debug=False, debug_limit=10, stage="all", only=""):
     log_func = make_dual_logger(streamlit_enabled=False)
 
     # === Load creds and proxy config from .env ===
@@ -293,6 +296,7 @@ async def run_all(headless=True, debug=False, debug_limit=10, stage="all"):
 
     if stage in ("2", "all"):
         log_func("=== [2] Scraping Customer Orders ===")
+        sub_menus = only.split(",") if only else None
         await scrape_all_customer_orders(
             my_customers_file=my_customers,
             new_customers_file=new_customers,
@@ -302,7 +306,8 @@ async def run_all(headless=True, debug=False, debug_limit=10, stage="all"):
             headless=headless,
             debug=debug,
             debug_limit=debug_limit,
-            log_func=log_func
+            log_func=log_func,
+            sub_menu=sub_menus
         )
 
     preferred_orders = get_latest_file("data", "advocare_preferred_orders")
@@ -338,14 +343,19 @@ async def run_all(headless=True, debug=False, debug_limit=10, stage="all"):
 
 if __name__ == "__main__":
     load_env()
-    headless = os.getenv("SCRAPER_HEADLESS", "true").lower() == "true"
-    debug = os.getenv("SCRAPER_DEBUG", "false").lower() == "false"
-    debug_limit = int(os.getenv("SCRAPER_DEBUG_LIMIT", "10"))
-    stage = os.getenv("SCRAPER_STAGE", "all").lower()  # default is "all"
+
+    parser = argparse.ArgumentParser(description="Run AdvoCare scraping pipeline.")
+    parser.add_argument("--stage", default="all", help="Pipeline stage to run: 1, 2, 3, 4, or 'all'")
+    parser.add_argument("--headless", action="store_true", help="Run browser in headless mode")
+    parser.add_argument("--debug", action="store_true", help="Enable debug mode")
+    parser.add_argument("--debug-limit", type=int, default=10, help="Limit number of items in debug mode")
+    parser.add_argument("--only", type=str, default="", help="Only run specific sub_menus in stage 2 (comma-separated: preferred_orders,retail_orders)")
+
+    args = parser.parse_args()
 
     asyncio.run(run_all(
-        headless=headless,
-        debug=debug,
-        debug_limit=debug_limit,
-        stage=stage
+        headless=args.headless,
+        debug=args.debug,
+        debug_limit=args.debug_limit,
+        stage=args.stage.lower()
     ))
