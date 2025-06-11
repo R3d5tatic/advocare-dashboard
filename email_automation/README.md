@@ -175,7 +175,7 @@ SMTPClient → Delivery + Logging
 
 ## 🚜 Back to Dashboard
 
-Return to [AdvoCare Dashboard Main README](../../README.md)
+Return to [AdvoCare Dashboard Main README](../README.md)
 
 ---
 

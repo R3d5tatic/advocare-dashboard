@@ -146,6 +146,6 @@ SCRAPER_DEBUG_LIMIT=5
 
 ## 🚜 Back to Dashboard
 
-Return to [AdvoCare Dashboard Main README](../../README.md)
+Return to [AdvoCare Dashboard Main README](../README.md)
 
 ---
