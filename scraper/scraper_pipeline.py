@@ -91,7 +91,11 @@ async def scrape_all_customer_orders(
     debug=False,
     debug_limit=10,
     log_func=print,
+    _retry=False
 ):
+    if _retry:
+        log_func("🔁 Retrying scrape_all_customer_orders due to session timeout...")
+    
     log_func("🔐 Launching browser and logging in...")
     browser, tab = await login_to_advocare(username, password, proxy_config, headless=headless)
     if not browser or not tab:
@@ -115,20 +119,49 @@ async def scrape_all_customer_orders(
     sub_menu = ["preferred_orders", "retail_orders"]
     for menu in sub_menu:
         output_path = f"data/advocare_{menu}_{pd.Timestamp.now().strftime('%m_%Y')}.csv"
-        customer_names = filter_unprocessed(customer_names, "Customer Name", output_path)
+        filtered_names = filter_unprocessed(customer_names, "Customer Name", output_path)
 
-        if not customer_names:
+        if not filtered_names:
             log_func(f"✅ All {menu.replace('_', ' ')} already scraped. Nothing to do.")
-            await shutdown_browser(browser, log_func)
-            return
+            continue
         
-        log_func(f"👥 Total customer names to search: {len(customer_names)}")
-        await navigate_to_orders(tab, menu, log_func=log_func)
-        await scrape_customer_orders(tab, menu, customer_names, debug, debug_limit, log_func)
-        log_func("📊 Scraping completed.")
+        log_func(f"👥 Total customer names to search for {menu}: {len(filtered_names)}")
+        
+        success = await navigate_to_orders(tab, menu, log_func=log_func)
+        
+        if not success:
+            log_func(f"❌ Could not navigate to {menu} page.")
+            await shutdown_browser(browser, log_func)
+            return 
+        
+        result = await scrape_customer_orders(
+            tab, 
+            menu, 
+            customer_names, 
+            debug, 
+            debug_limit, 
+            log_func
+        )
+        
+        if result == "session_expired":
+            await shutdown_browser(browser, log_func)
+            return await scrape_all_customer_orders(
+                my_customers_file,
+                new_customers_file,
+                username,
+                password,
+                proxy_config,
+                headless,
+                debug,
+                debug_limit,
+                log_func,
+                _retry=True
+            )
+
+        log_func(f"📊 {menu.replace('_', ' ').title()} scraping completed.")
 
     await shutdown_browser(browser, log_func)
-    log_func(f"✅ Preferred and Retail customer orders scraped and browser closed.")
+    log_func("✅ All customer orders scraped and browser closed.")
 
 async def scrape_all_customer_order_details(
     preferred_orders_file,
@@ -237,7 +270,7 @@ def generate_profiles(
 
     log_func("✅ Customer profiles pipeline complete.")
 
-async def run_all(headless=True, debug=False, debug_limit=10):
+async def run_all(headless=True, debug=False, debug_limit=10, stage="all"):
     log_func = make_dual_logger(streamlit_enabled=False)
 
     # === Load creds and proxy config from .env ===
@@ -250,64 +283,69 @@ async def run_all(headless=True, debug=False, debug_limit=10):
         "port": os.getenv("PROXY_PORT", "33335"),
     }
 
-    # # === Run Reports Batch ===
-    await scrape_reports_batch(username, password, proxy_config, headless, log_func=log_func)
+    if stage in ("1", "all"):
+        log_func("=== [1] Scraping Reports ===")
+        await scrape_reports_batch(username, password, proxy_config, headless, log_func=log_func)
 
     my_customers = get_latest_file("data", "advocare_customers")
     new_customers = get_latest_file("data", "advocare_new_customers")
     pcs_tracker = get_latest_file("data", "advocare_pcs_tracker")
 
-    # === Scrape Preferred + Retail Orders ===
-    await scrape_all_customer_orders(
-        my_customers_file=my_customers,
-        new_customers_file=new_customers,
-        username=username,
-        password=password,
-        proxy_config=proxy_config,
-        headless=headless,
-        debug=debug,
-        debug_limit=debug_limit,
-        log_func=log_func
-    )
+    if stage in ("2", "all"):
+        log_func("=== [2] Scraping Customer Orders ===")
+        await scrape_all_customer_orders(
+            my_customers_file=my_customers,
+            new_customers_file=new_customers,
+            username=username,
+            password=password,
+            proxy_config=proxy_config,
+            headless=headless,
+            debug=debug,
+            debug_limit=debug_limit,
+            log_func=log_func
+        )
 
-    # # === Resolve Order CSV Paths ===
     preferred_orders = get_latest_file("data", "advocare_preferred_orders")
     retail_orders = get_latest_file("data", "advocare_retail_orders")
 
-    # === Scrape Order Details ===
-    await scrape_all_customer_order_details(
-        preferred_orders_file=preferred_orders,
-        retail_orders_file=retail_orders,
-        username=username,
-        password=password,
-        proxy_config=proxy_config,
-        headless=headless,
-        debug=debug,
-        debug_limit=debug_limit,
-        log_func=log_func
-    )
+    if stage in ("3", "all"):
+        log_func("=== [3] Scraping Order Details ===")
+        await scrape_all_customer_order_details(
+            preferred_orders_file=preferred_orders,
+            retail_orders_file=retail_orders,
+            username=username,
+            password=password,
+            proxy_config=proxy_config,
+            headless=headless,
+            debug=debug,
+            debug_limit=debug_limit,
+            log_func=log_func
+        )
 
     order_details = get_latest_file("data", "order_details")
 
-    # === Generate Profiles ===
-    generate_profiles(
-        my_customers=my_customers,
-        new_customers=new_customers,
-        pcs_tracker=pcs_tracker,
-        preferred_orders=preferred_orders,
-        retail_orders=retail_orders,
-        order_details=order_details,
-        log_func=log_func
-    )
+    if stage in ("4", "all"):
+        log_func("=== [4] Generating Customer Profiles ===")
+        generate_profiles(
+            my_customers=my_customers,
+            new_customers=new_customers,
+            pcs_tracker=pcs_tracker,
+            preferred_orders=preferred_orders,
+            retail_orders=retail_orders,
+            order_details=order_details,
+            log_func=log_func
+        )
 
 if __name__ == "__main__":
     load_env()
     headless = os.getenv("SCRAPER_HEADLESS", "true").lower() == "true"
     debug = os.getenv("SCRAPER_DEBUG", "false").lower() == "false"
     debug_limit = int(os.getenv("SCRAPER_DEBUG_LIMIT", "10"))
+    stage = os.getenv("SCRAPER_STAGE", "all").lower()  # default is "all"
 
     asyncio.run(run_all(
         headless=headless,
         debug=debug,
-        debug_limit=debug_limit
+        debug_limit=debug_limit,
+        stage=stage
     ))
