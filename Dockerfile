@@ -6,8 +6,7 @@ RUN apt-get update && apt-get install -y \
     curl \
     unzip \
     build-essential \
-    chromium \
-    chromium-driver \
+    tini
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv
@@ -60,6 +59,8 @@ COPY --from=builder /root/.local /root/.local
 
 # Expose Streamlit port
 EXPOSE 8501
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # Default run command
 CMD ["uv", "run", "streamlit", "run", "app.py"]
