@@ -331,7 +331,7 @@ with st.expander("⚙️ Settings", expanded=False):
                 
         with col2:
             if test_mode:
-                st.info("🔬 Test Mode: You can run individual campaigns and follow-ups for testing purposes.")
+                st.info("🔬 Test Mode: You can run individual campaigns and follow-ups for testing purposes. Emails are send to your contact email below.")
             else:
                 st.success("🚀 Production Mode: All campaigns and follow-ups will run automatically.")
         
@@ -340,8 +340,8 @@ with st.expander("⚙️ Settings", expanded=False):
             "Email Limit per Campaign",
             min_value=1,
             max_value=50,
-            value=st.session_state.get("email_limit", 5),
-            help="Maximum number of emails to generate per campaign run"
+            value=st.session_state.get("email_limit", 2),
+            help="Maximum number of emails to generate per campaign run. Ex: if you set it to 2, you will get 2 emails for each campaign --> 1 intro and and 1 follow-up."
         )
         if email_limit != st.session_state.get("email_limit"):
             logger.debug(f"Email limit changed to: {email_limit}")
