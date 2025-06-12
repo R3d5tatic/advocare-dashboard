@@ -90,7 +90,7 @@ class CampaignExecutor:
         # Get campaign config
         campaign_config = self.automation_config['campaigns'][campaign_name]
         
-        # Check cooldown period
+        # Check global cooldown period
         last_email = customer.get('last_email_date')
         if last_email:
             try:
@@ -101,7 +101,7 @@ class CampaignExecutor:
                     last_date = datetime.strptime(last_email, "%Y-%m-%d")
                     
                 days_since = (datetime.now() - last_date).days
-                if days_since < campaign_config['cooldown_days']:
+                if days_since < self.automation_config['global_settings']['cooldown_days']:
                     return False
             except Exception as e:
                 if self.debug:

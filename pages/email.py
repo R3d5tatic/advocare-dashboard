@@ -439,6 +439,49 @@ with st.expander("⚙️ Settings", expanded=False):
             # Get available templates
             templates = [f for f in os.listdir(base_path) if f.endswith('.txt')]
             
+            # Add new template section with toggle button
+            if 'show_create_template' not in st.session_state:
+                st.session_state.show_create_template = False
+            
+            if st.button("➕ Create New Template", key="toggle_create_template"):
+                st.session_state.show_create_template = not st.session_state.show_create_template
+                st.rerun()
+            
+            if st.session_state.show_create_template:
+                st.markdown("### Create New Template")
+                new_template_name = st.text_input(
+                    "Template Name",
+                    help="Enter a name for the new template (without .txt extension)"
+                )
+                new_template_content = st.text_area(
+                    "Template Content",
+                    height=200,
+                    help="Enter the content for the new template"
+                )
+                
+                col1, col2 = st.columns(2)
+                with col1:
+                    if st.button("✨ Create Template", key="create_template", use_container_width=True):
+                        if new_template_name and new_template_content:
+                            # Add .txt extension if not present
+                            if not new_template_name.endswith('.txt'):
+                                new_template_name += '.txt'
+                            
+                            # Create the new template file
+                            template_path = os.path.join(base_path, new_template_name)
+                            with open(template_path, 'w', encoding='utf-8') as f:
+                                f.write(new_template_content)
+                            st.success(f"✅ Template '{new_template_name}' created successfully!")
+                            st.session_state.show_create_template = False
+                            st.rerun()
+                        else:
+                            st.error("Please provide both a template name and content")
+                with col2:
+                    if st.button("❌ Cancel", key="cancel_create_template", use_container_width=True):
+                        st.session_state.show_create_template = False
+                        st.rerun()
+            
+            st.markdown("### Edit Existing Templates")
             if templates:
                 selected_template = st.selectbox(
                     "Select Template",
@@ -459,14 +502,24 @@ with st.expander("⚙️ Settings", expanded=False):
                     key="template_editor"
                 )
                 
-                # Save template button
-                if st.button("💾 Save Template", key="save_template"):
-                    try:
-                        with open(template_path, 'w', encoding='utf-8') as f:
-                            f.write(edited_template)
-                        st.success("✅ Template saved successfully!")
-                    except Exception as e:
-                        st.error(f"❌ Error saving template: {str(e)}")
+                # Action buttons in columns
+                col1, col2 = st.columns(2)
+                with col1:
+                    if st.button("💾 Save Template", key="save_template", use_container_width=True):
+                        try:
+                            with open(template_path, 'w', encoding='utf-8') as f:
+                                f.write(edited_template)
+                            st.success("✅ Template saved successfully!")
+                        except Exception as e:
+                            st.error(f"❌ Error saving template: {str(e)}")
+                with col2:
+                    if st.button("🗑️ Remove Template", key="remove_template", use_container_width=True):
+                        try:
+                            os.remove(template_path)
+                            st.success(f"✅ Template '{selected_template}' removed successfully!")
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"❌ Error removing template: {str(e)}")
             else:
                 st.warning(f"No {template_type.lower()} found for this campaign.")
                 
@@ -476,34 +529,16 @@ with st.expander("⚙️ Settings", expanded=False):
             st.error(f"❌ Error loading templates: {str(e)}")
     
     # Automation Settings Tab
-    with automation_tab:
+    with automation_tab:        
+        # Global Settings
         st.subheader("Global Settings")
         
-        # Global Settings
-        col1, col2 = st.columns(2)
-        with col1:
-            min_days = st.number_input(
-                "Minimum Days Between Emails",
-                min_value=1,
-                max_value=90,
-                value=automation_config.get("global_settings", {}).get("min_days_between_emails", 30),
-                help="Minimum number of days that must pass before sending another email to the same customer"
-            )
-        
-        with col2:
-            max_emails = st.number_input(
-                "Maximum Emails Per Month",
-                min_value=1,
-                max_value=10,
-                value=automation_config.get("global_settings", {}).get("max_emails_per_month", 3),
-                help="Maximum number of emails a customer can receive in a month"
-            )
+        # Get existing global settings or default
+        global_settings = automation_config.get("global_settings", {})
         
         # Campaign Priority
-        st.subheader("Campaign Priority")
-        
-        # Get existing priority or default
-        existing_priority = automation_config.get("global_settings", {}).get("campaign_priority", ["level_up", "dormant", "new"])
+        st.markdown("##### Campaign Priority")
+        existing_priority = global_settings.get("campaign_priority", ["level_up", "dormant", "new"])
         
         # Create three columns for priority selection
         col1, col2, col3 = st.columns(3)
@@ -535,6 +570,16 @@ with st.expander("⚙️ Settings", expanded=False):
         
         campaign_priority = [first_priority, second_priority, third_priority]
         
+        # Global Cooldown Period
+        st.markdown("##### Email Cooldown Period")
+        cooldown_days = st.number_input(
+            "Days Between Campaigns",
+            min_value=1,
+            max_value=90,
+            value=global_settings.get("cooldown_days", 30),
+            help="Minimum number of days to wait before starting a new campaign sequence for a customer after their last email"
+        )
+        
         st.markdown("---")
         
         # Campaign Settings
@@ -554,63 +599,86 @@ with st.expander("⚙️ Settings", expanded=False):
             
             # Dynamic Campaign Settings
             if campaign_type == "new":
-                st.markdown("### New Customer Campaign")
-                col1, col2 = st.columns(2)
+                st.info("This campaign targets customers who haven't made their first purchase yet or are classified as new by Advocare.")
+                
+                st.markdown("#### Email Sequence")
+                
+                # Initialize session state for follow-ups if not exists
+                if f'new_follow_ups' not in st.session_state:
+                    st.session_state.new_follow_ups = campaign_settings.get("follow_up_sequence", [
+                        {"day": 0, "template": "intro_email"},
+                        {"day": 3, "template": "follow_up_1"},
+                        {"day": 7, "template": "follow_up_2"},
+                        {"day": 14, "template": "final_follow_up"}
+                    ])
+
+                # Get available templates for this campaign
+                template_path = path_manager.get_email_automation_path("campaigns", campaign_type, "email_templates")
+                available_templates = [f.replace('.txt', '') for f in os.listdir(template_path) if f.endswith('.txt')]
+                
+                # Display intro email first
+                st.markdown("##### Initial Email")
+                intro_email = st.session_state.new_follow_ups[0]
+                col1, col2 = st.columns([2, 3])
                 with col1:
-                    new_cooldown = st.number_input(
-                        "Cooldown Period (days)",
-                        min_value=1,
-                        max_value=90,
-                        value=campaign_settings.get("cooldown_days", 45),
-                        key="new_cooldown_campaign",
-                        help="Days to wait before sending another email to a new customer"
+                    day = st.number_input(
+                        "Send Immediately",
+                        min_value=0,
+                        max_value=0,
+                        value=0,
+                        key="new_intro_day",
+                        help="Initial email is sent immediately when campaign starts",
+                        disabled=True
                     )
+                with col2:
+                    template = st.selectbox(
+                        "Template",
+                        options=available_templates,
+                        index=available_templates.index(intro_email["template"]) if intro_email["template"] in available_templates else 0,
+                        key="new_intro_template",
+                        help="Select the template to use for the initial email"
+                    )
+                st.session_state.new_follow_ups[0] = {"day": 0, "template": template}
                 
-                st.markdown("#### Follow-up Sequence")
-                new_follow_ups = []
-                existing_follow_ups = campaign_settings.get("follow_up_sequence", [
-                    {"day": 0, "template": "intro_email"},
-                    {"day": 3, "template": "follow_up_1"},
-                    {"day": 7, "template": "follow_up_2"},
-                    {"day": 14, "template": "final_follow_up"}
-                ])
-                
-                for i in range(4):  # 4 follow-ups for new customers
-                    col1, col2 = st.columns(2)
+                # Display follow-ups
+                st.markdown("##### Follow-up Emails")
+                for i, follow_up in enumerate(st.session_state.new_follow_ups[1:], 1):
+                    col1, col2, col3 = st.columns([2, 3, 1])
                     with col1:
                         day = st.number_input(
-                            f"Day {i+1}",
-                            min_value=0,
+                            f"Days After Previous",
+                            min_value=1,
                             max_value=30,
-                            value=existing_follow_ups[i]["day"] if i < len(existing_follow_ups) else [0, 3, 7, 14][i],
+                            value=follow_up["day"],
                             key=f"new_day_{i}_campaign",
-                            help=f"Day {i+1} of the follow-up sequence"
+                            help=f"Days to wait after the previous email before sending this email"
                         )
                     with col2:
                         template = st.selectbox(
-                            f"Template {i+1}",
-                            options=["intro_email", "follow_up_1", "follow_up_2", "final_follow_up"],
-                            index=["intro_email", "follow_up_1", "follow_up_2", "final_follow_up"].index(
-                                existing_follow_ups[i]["template"] if i < len(existing_follow_ups) else ["intro_email", "follow_up_1", "follow_up_2", "final_follow_up"][i]
-                            ),
+                            f"Template",
+                            options=available_templates,
+                            index=available_templates.index(follow_up["template"]) if follow_up["template"] in available_templates else 0,
                             key=f"new_template_{i}_campaign",
-                            help=f"Template to use for follow-up {i+1}"
+                            help=f"Select the template to use for this email"
                         )
-                    new_follow_ups.append({"day": day, "template": template})
+                    with col3:
+                        if st.button("🗑️", key=f"remove_new_followup_{i}"):
+                            st.session_state.new_follow_ups.pop(i)
+                            st.rerun()
+                    st.session_state.new_follow_ups[i] = {"day": day, "template": template}
+                
+                # Add new follow-up button
+                if st.button("➕ Add Follow-up", key="add_new_followup"):
+                    st.session_state.new_follow_ups.append({"day": 1, "template": available_templates[0]})
+                    st.rerun()
+                
+                new_follow_ups = st.session_state.new_follow_ups
             
             elif campaign_type == "dormant":
-                st.markdown("### Dormant Customer Campaign")
-                col1, col2, col3 = st.columns(3)
+                st.info("This campaign targets customers who haven't made a purchase in the specified number of days.")
+                
+                col1, col2 = st.columns(2)
                 with col1:
-                    dormant_cooldown = st.number_input(
-                        "Cooldown Period (days)",
-                        min_value=1,
-                        max_value=90,
-                        value=campaign_settings.get("cooldown_days", 60),
-                        key="dormant_cooldown_campaign",
-                        help="Days to wait before sending another email to a dormant customer"
-                    )
-                with col2:
                     dormant_period = st.number_input(
                         "Dormant Period (days)",
                         min_value=30,
@@ -620,89 +688,163 @@ with st.expander("⚙️ Settings", expanded=False):
                         help="Number of days without activity to consider a customer dormant"
                     )
                 
-                st.markdown("#### Follow-up Sequence")
-                dormant_follow_ups = []
-                existing_follow_ups = campaign_settings.get("follow_up_sequence", [
-                    {"day": 0, "template": "intro_email"},
-                    {"day": 5, "template": "follow_up_1"},
-                    {"day": 12, "template": "follow_up_2"}
-                ])
+                st.markdown("#### Email Sequence")
                 
-                for i in range(3):  # 3 follow-ups for dormant customers
-                    col1, col2 = st.columns(2)
+                # Initialize session state for follow-ups if not exists
+                if f'dormant_follow_ups' not in st.session_state:
+                    st.session_state.dormant_follow_ups = campaign_settings.get("follow_up_sequence", [
+                        {"day": 0, "template": "intro_email"},
+                        {"day": 5, "template": "follow_up_1"},
+                        {"day": 12, "template": "follow_up_2"}
+                    ])
+
+                # Get available templates for this campaign
+                template_path = path_manager.get_email_automation_path("campaigns", campaign_type, "email_templates")
+                available_templates = [f.replace('.txt', '') for f in os.listdir(template_path) if f.endswith('.txt')]
+                
+                # Display intro email first
+                st.markdown("##### Initial Email")
+                intro_email = st.session_state.dormant_follow_ups[0]
+                col1, col2 = st.columns([2, 3])
+                with col1:
+                    day = st.number_input(
+                        "Send Immediately",
+                        min_value=0,
+                        max_value=0,
+                        value=0,
+                        key="dormant_intro_day",
+                        help="Initial email is sent immediately when campaign starts",
+                        disabled=True
+                    )
+                with col2:
+                    template = st.selectbox(
+                        "Template",
+                        options=available_templates,
+                        index=available_templates.index(intro_email["template"]) if intro_email["template"] in available_templates else 0,
+                        key="dormant_intro_template",
+                        help="Select the template to use for the initial email"
+                    )
+                st.session_state.dormant_follow_ups[0] = {"day": 0, "template": template}
+                
+                # Display follow-ups
+                st.markdown("##### Follow-up Emails")
+                for i, follow_up in enumerate(st.session_state.dormant_follow_ups[1:], 1):
+                    col1, col2, col3 = st.columns([2, 3, 1])
                     with col1:
                         day = st.number_input(
-                            f"Day {i+1}",
-                            min_value=0,
+                            f"Days After Previous",
+                            min_value=1,
                             max_value=30,
-                            value=existing_follow_ups[i]["day"] if i < len(existing_follow_ups) else [0, 5, 12][i],
+                            value=follow_up["day"],
                             key=f"dormant_day_{i}_campaign",
-                            help=f"Day {i+1} of the follow-up sequence"
+                            help=f"Days to wait after the previous email before sending this email"
                         )
                     with col2:
                         template = st.selectbox(
-                            f"Template {i+1}",
-                            options=["intro_email", "follow_up_1", "follow_up_2"],
-                            index=["intro_email", "follow_up_1", "follow_up_2"].index(
-                                existing_follow_ups[i]["template"] if i < len(existing_follow_ups) else ["intro_email", "follow_up_1", "follow_up_2"][i]
-                            ),
+                            f"Template",
+                            options=available_templates,
+                            index=available_templates.index(follow_up["template"]) if follow_up["template"] in available_templates else 0,
                             key=f"dormant_template_{i}_campaign",
-                            help=f"Template to use for follow-up {i+1}"
+                            help=f"Select the template to use for this email"
                         )
-                    dormant_follow_ups.append({"day": day, "template": template})
+                    with col3:
+                        if st.button("🗑️", key=f"remove_dormant_followup_{i}"):
+                            st.session_state.dormant_follow_ups.pop(i)
+                            st.rerun()
+                    st.session_state.dormant_follow_ups[i] = {"day": day, "template": template}
+                
+                # Add new follow-up button
+                if st.button("➕ Add Follow-up", key="add_dormant_followup"):
+                    st.session_state.dormant_follow_ups.append({"day": 1, "template": available_templates[0]})
+                    st.rerun()
+                
+                dormant_follow_ups = st.session_state.dormant_follow_ups
             
             else:  # level_up
-                st.markdown("### Level Up Campaign")
+                st.info("This campaign targets customers who are close to reaching their next discount level.")
+                
                 col1, col2 = st.columns(2)
                 with col1:
-                    level_up_cooldown = st.number_input(
-                        "Cooldown Period (days)",
-                        min_value=1,
-                        max_value=90,
-                        value=campaign_settings.get("cooldown_days", 30),
-                        key="level_up_cooldown_campaign",
-                        help="Days to wait before sending another email to a level up customer"
-                    )
-                with col2:
                     level_up_threshold = st.number_input(
                         "Amount to Next Level Threshold ($)",
                         min_value=0,
                         max_value=1000,
                         value=campaign_settings.get("amount_to_next_level_threshold", 450),
                         key="level_up_threshold_campaign",
-                        help="Amount needed to reach next discount level"
+                        help="Amount needed to reach next discount level before triggering this campaign"
                     )
                 
-                st.markdown("#### Follow-up Sequence")
-                level_up_follow_ups = []
-                existing_follow_ups = campaign_settings.get("follow_up_sequence", [
-                    {"day": 0, "template": "intro_email"},
-                    {"day": 4, "template": "follow_up_1"},
-                    {"day": 8, "template": "follow_up_2"}
-                ])
+                st.markdown("#### Email Sequence")
                 
-                for i in range(3):  # 3 follow-ups for level up customers
-                    col1, col2 = st.columns(2)
+                # Initialize session state for follow-ups if not exists
+                if f'level_up_follow_ups' not in st.session_state:
+                    st.session_state.level_up_follow_ups = campaign_settings.get("follow_up_sequence", [
+                        {"day": 0, "template": "intro_email"},
+                        {"day": 4, "template": "follow_up_1"},
+                        {"day": 8, "template": "follow_up_2"}
+                    ])
+
+                # Get available templates for this campaign
+                template_path = path_manager.get_email_automation_path("campaigns", campaign_type, "email_templates")
+                available_templates = [f.replace('.txt', '') for f in os.listdir(template_path) if f.endswith('.txt')]
+                
+                # Display intro email first
+                st.markdown("##### Initial Email")
+                intro_email = st.session_state.level_up_follow_ups[0]
+                col1, col2 = st.columns([2, 3])
+                with col1:
+                    day = st.number_input(
+                        "Send Immediately",
+                        min_value=0,
+                        max_value=0,
+                        value=0,
+                        key="level_up_intro_day",
+                        help="Initial email is sent immediately when campaign starts",
+                        disabled=True
+                    )
+                with col2:
+                    template = st.selectbox(
+                        "Template",
+                        options=available_templates,
+                        index=available_templates.index(intro_email["template"]) if intro_email["template"] in available_templates else 0,
+                        key="level_up_intro_template",
+                        help="Select the template to use for the initial email"
+                    )
+                st.session_state.level_up_follow_ups[0] = {"day": 0, "template": template}
+                
+                # Display follow-ups
+                st.markdown("##### Follow-up Emails")
+                for i, follow_up in enumerate(st.session_state.level_up_follow_ups[1:], 1):
+                    col1, col2, col3 = st.columns([2, 3, 1])
                     with col1:
                         day = st.number_input(
-                            f"Day {i+1}",
-                            min_value=0,
+                            f"Days After Previous",
+                            min_value=1,
                             max_value=30,
-                            value=existing_follow_ups[i]["day"] if i < len(existing_follow_ups) else [0, 4, 8][i],
+                            value=follow_up["day"],
                             key=f"level_up_day_{i}_campaign",
-                            help=f"Day {i+1} of the follow-up sequence"
+                            help=f"Days to wait after the previous email before sending this email"
                         )
                     with col2:
                         template = st.selectbox(
-                            f"Template {i+1}",
-                            options=["intro_email", "follow_up_1", "follow_up_2"],
-                            index=["intro_email", "follow_up_1", "follow_up_2"].index(
-                                existing_follow_ups[i]["template"] if i < len(existing_follow_ups) else ["intro_email", "follow_up_1", "follow_up_2"][i]
-                            ),
+                            f"Template",
+                            options=available_templates,
+                            index=available_templates.index(follow_up["template"]) if follow_up["template"] in available_templates else 0,
                             key=f"level_up_template_{i}_campaign",
-                            help=f"Template to use for follow-up {i+1}"
+                            help=f"Select the template to use for this email"
                         )
-                    level_up_follow_ups.append({"day": day, "template": template})
+                    with col3:
+                        if st.button("🗑️", key=f"remove_level_up_followup_{i}"):
+                            st.session_state.level_up_follow_ups.pop(i)
+                            st.rerun()
+                    st.session_state.level_up_follow_ups[i] = {"day": day, "template": template}
+                
+                # Add new follow-up button
+                if st.button("➕ Add Follow-up", key="add_level_up_followup"):
+                    st.session_state.level_up_follow_ups.append({"day": 1, "template": available_templates[0]})
+                    st.rerun()
+                
+                level_up_follow_ups = st.session_state.level_up_follow_ups
         
         # Save Automation Settings
         if st.button("💾 Save Automation Settings", key="save_automation_settings"):
@@ -712,9 +854,8 @@ with st.expander("⚙️ Settings", expanded=False):
                     automation_config["global_settings"] = {}
                 
                 automation_config["global_settings"].update({
-                    "min_days_between_emails": min_days,
-                    "max_emails_per_month": max_emails,
-                    "campaign_priority": campaign_priority
+                    "campaign_priority": campaign_priority,
+                    "cooldown_days": cooldown_days
                 })
                 
                 # Update campaign config if a campaign type was selected
@@ -727,18 +868,15 @@ with st.expander("⚙️ Settings", expanded=False):
                     
                     if campaign_type == "new":
                         campaign_settings = {
-                            "cooldown_days": new_cooldown,
                             "follow_up_sequence": new_follow_ups
                         }
                     elif campaign_type == "dormant":
                         campaign_settings = {
-                            "cooldown_days": dormant_cooldown,
                             "dormant_period_days": dormant_period,
                             "follow_up_sequence": dormant_follow_ups
                         }
                     elif campaign_type == "level_up":
                         campaign_settings = {
-                            "cooldown_days": level_up_cooldown,
                             "amount_to_next_level_threshold": level_up_threshold,
                             "follow_up_sequence": level_up_follow_ups
                         }
@@ -760,6 +898,254 @@ with st.expander("⚙️ Settings", expanded=False):
                 st.rerun()
             except Exception as e:
                 st.error(f"❌ Error saving automation settings: {str(e)}")
+
+# === Response Management Section ===
+with st.expander("👥 Response Management", expanded=False):
+    # Add fuzzy search functionality at the top
+    st.markdown("### Search Customers")
+
+    # Get all customers for the dropdown
+    customers = customer_manager.customer_info.get('customers', [])
+
+    # Create a searchable dropdown with customer options
+    customer_options = {
+        f"{c.get('fullName', 'Unknown')} ({c.get('email', 'No email')})": c
+        for c in customers
+    }
+
+    # Add a search box that filters the dropdown
+    search_query = st.text_input("Type to search customers...", key="customer_search")
+
+    # Filter options based on search query
+    if search_query:
+        filtered_options = {
+            k: v for k, v in customer_options.items()
+            if search_query.lower() in k.lower()
+        }
+    else:
+        filtered_options = customer_options
+
+    # Show dropdown with filtered options
+    selected_customer_display = st.selectbox(
+        "Select Customer",
+        options=["Select a customer..."] + list(filtered_options.keys()),
+        key="customer_select"
+    )
+
+    if selected_customer_display and selected_customer_display != "Select a customer...":
+        selected_customer = filtered_options[selected_customer_display]
+        
+        # Display customer details
+        st.markdown("### Customer Details")
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown(f"**Name:** {selected_customer.get('fullName', 'Unknown')}")
+            st.markdown(f"**Email:** {selected_customer.get('email', 'No email')}")
+            st.markdown(f"**Customer Type:** {selected_customer.get('customerType', 'Unknown')}")
+        
+        with col2:
+            st.markdown(f"**Total Orders:** {selected_customer.get('total_orders', 0)}")
+            st.markdown(f"**Last Order:** {selected_customer.get('lastOrderDate', 'Never')}")
+            st.markdown(f"**Amount to Next Level:** ${selected_customer.get('amountToNextDiscountLevel', 0)}")
+        
+        # Get current response status
+        current_response = response_manager.get_customer_history(selected_customer['email'])
+        is_excluded = response_manager.is_customer_excluded(selected_customer['email'])
+        
+        # Display current status
+        st.markdown(f"**Current Status:** {'Excluded' if is_excluded else 'Active'}")
+        
+        if current_response:
+            st.markdown("**Last Response:**")
+            st.markdown(f"- Date: {current_response['last_response_date']}")
+            st.markdown(f"- Campaign: {current_response['responded_to_campaign']}")
+            if current_response.get('notes'):
+                st.markdown(f"- Notes: {current_response['notes']}")
+        
+        # Action buttons in a single row
+        if is_excluded:
+            if st.button("🔄 Resume Emails", key="resume_selected"):
+                if response_manager.resume_customer(selected_customer['email']):
+                    st.success("Customer resumed successfully!")
+                    st.rerun()
+        else:
+            st.button("🚫 Exclude from Emails", key="exclude_selected", 
+                     on_click=lambda: setattr(st.session_state, 'show_exclude_form', True) or setattr(st.session_state, 'show_responded_form', False))
+            st.button("✅ Mark as Responded", key="mark_responded", 
+                     on_click=lambda: setattr(st.session_state, 'show_responded_form', True) or setattr(st.session_state, 'show_exclude_form', False))
+        
+        # Show exclude form if button was clicked
+        if st.session_state.get('show_exclude_form'):
+            st.markdown("### Exclude Customer")
+            notes = st.text_area("Reason for Exclusion", key="exclude_notes")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("💾 Save", key="save_exclude"):
+                    if response_manager.exclude_customer(
+                        selected_customer['email'],
+                        notes,
+                        current_response.get('responded_to_campaign', 'unknown') if current_response else 'unknown'
+                    ):
+                        st.success("Customer excluded successfully!")
+                        st.session_state.show_exclude_form = False
+                        st.rerun()
+            with col2:
+                if st.button("❌ Cancel", key="cancel_exclude"):
+                    st.session_state.show_exclude_form = False
+                    st.rerun()
+        
+        # Show responded form if button was clicked
+        if st.session_state.get('show_responded_form'):
+            st.markdown("### Mark as Responded")
+            notes = st.text_area("Response Notes", key="response_notes")
+            reengage_days = st.number_input(
+                "Re-engage after (days)",
+                min_value=1,
+                max_value=365,
+                value=30,
+                key="reengage_days"
+            )
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("💾 Save", key="save_responded"):
+                    if response_manager.mark_customer_responded(
+                        selected_customer['email'],
+                        current_response.get('responded_to_campaign', 'unknown') if current_response else 'unknown',
+                        notes
+                    ):
+                        if response_manager.set_reengagement(
+                            selected_customer['email'],
+                            reengage_days,
+                            current_response.get('responded_to_campaign', 'unknown') if current_response else 'unknown'
+                        ):
+                            st.success("Customer marked as responded and re-engagement set!")
+                            st.session_state.show_responded_form = False
+                            st.rerun()
+            with col2:
+                if st.button("❌ Cancel", key="cancel_responded"):
+                    st.session_state.show_responded_form = False
+                    st.rerun()
+        
+        # Show history if available
+        if current_response and current_response.get('campaign_history'):
+            st.markdown("### Customer History")
+            for entry in current_response['campaign_history']:
+                st.markdown(f"- {entry['response_date']}: {entry['action_taken']} ({entry['campaign']})")
+
+    # Add a divider
+    st.markdown("---")
+
+    # Add a header for the overview section
+    st.markdown("### 📊 Overview")
+
+    # Add custom CSS for scrollable columns
+    st.markdown(
+        """
+        <style>
+        .scrollable-col {
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        .close-btn {
+            float: right;
+            margin-top: -10px;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+    # Create two columns for different views
+    col1, col2 = st.columns(2)
+
+    def open_recent_responses():
+        st.session_state['show_recent_responses'] = True
+
+    def close_recent_responses():
+        st.session_state['show_recent_responses'] = False
+
+    def open_excluded_customers():
+        st.session_state['show_excluded_customers'] = True
+
+    def close_excluded_customers():
+        st.session_state['show_excluded_customers'] = False
+
+    with col1:
+        st.markdown("### Recent Responses")
+        responses = response_manager.get_all_responses()
+        
+        if responses:
+            if not st.session_state['show_recent_responses']:
+                st.button("View Recent Responses", key="view_responses", on_click=open_recent_responses)
+            else:
+                st.button("Close", key="close_responses", on_click=close_recent_responses)
+                with st.container():
+                    st.markdown('<div class="scrollable-col">', unsafe_allow_html=True)
+                    # Convert to list for easier display
+                    response_list = [
+                        {
+                            "email": email,
+                            "last_response": data["last_response_date"],
+                            "campaign": data["responded_to_campaign"],
+                            "excluded": data["excluded_from_emails"],
+                            "notes": data.get("notes", "")
+                        }
+                        for email, data in responses.items()
+                    ]
+                    response_list.sort(key=lambda x: x["last_response"], reverse=True)
+                    for response in response_list:
+                        st.markdown(f"""
+                        **{response['email']}** - {response['last_response']}  
+                        Campaign: {response['campaign'].title()}  
+                        Status: {'Excluded' if response['excluded'] else 'Active'}  
+                        {f"Notes: {response['notes']}" if response['notes'] else ""}
+                        """)
+                        st.markdown("---")
+                    st.markdown('</div>', unsafe_allow_html=True)
+        else:
+            st.info("No customer responses recorded yet.")
+
+    with col2:
+        st.markdown("### Excluded Customers")
+        excluded = response_manager.get_all_excluded_customers()
+        
+        if not st.session_state['show_excluded_customers']:
+            st.button("View Excluded Customers", key="view_excluded", on_click=open_excluded_customers)
+        else:
+            st.button("Close", key="close_excluded", on_click=close_excluded_customers)
+            with st.container():
+                st.markdown('<div class="scrollable-col">', unsafe_allow_html=True)
+                if excluded:
+                    excluded_list = [
+                        {
+                            "email": email,
+                            "exclusion_date": data["exclusion_date"],
+                            "reason": data["exclusion_reason"],
+                            "campaign": data["campaign_at_exclusion"],
+                            "resume_date": data.get("can_resume_date", "Indefinite")
+                        }
+                        for email, data in excluded.items()
+                    ]
+                    excluded_list.sort(key=lambda x: x["exclusion_date"], reverse=True)
+                    for customer in excluded_list:
+                        st.markdown(f"""
+                        **{customer['email']}** - {customer['exclusion_date']}  
+                        Campaign: {customer['campaign'].title()}  
+                        Reason: {customer['reason']}  
+                        Resume Date: {customer['resume_date']}
+                        """)
+                        if st.button("Resume Emails", key=f"resume_excluded_{customer['email']}"):
+                            if response_manager.resume_customer(customer['email']):
+                                st.success("Customer resumed successfully!")
+                                st.rerun()
+                        st.markdown("---")
+                else:
+                    st.info("No excluded customers.")
+                st.markdown('</div>', unsafe_allow_html=True)
 
 # === Operations Section ===
 with st.expander("🛠 Run Operations", expanded=True):
@@ -868,287 +1254,6 @@ with st.expander("🛠 Run Operations", expanded=True):
     if not st.session_state.get("generated_emails"):
         st.info("Run a campaign or follow-up operation to generate emails for preview")
 
-# === Response Management Section ===
-with st.expander("👥 Response Management", expanded=True):
-    st.subheader("👥 Response Management")
-
-    # Add fuzzy search functionality at the top
-    st.markdown("### Search Customers")
-
-    # Get all customers for the dropdown
-    customers = customer_manager.customer_info.get('customers', [])
-
-    # Create a searchable dropdown with customer options
-    customer_options = {
-        f"{c.get('fullName', 'Unknown')} ({c.get('email', 'No email')})": c
-        for c in customers
-    }
-
-    # Add a search box that filters the dropdown
-    search_query = st.text_input("Type to search customers...", key="customer_search")
-
-    # Filter options based on search query
-    if search_query:
-        filtered_options = {
-            k: v for k, v in customer_options.items()
-            if search_query.lower() in k.lower()
-        }
-    else:
-        filtered_options = customer_options
-
-    # Show dropdown with filtered options
-    selected_customer_display = st.selectbox(
-        "Select Customer",
-        options=["Select a customer..."] + list(filtered_options.keys()),
-        key="customer_select"
-    )
-
-    if selected_customer_display and selected_customer_display != "Select a customer...":
-        selected_customer = filtered_options[selected_customer_display]
-        
-        # Display customer details and response management
-        st.markdown("### Customer Details")
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            st.markdown(f"**Name:** {selected_customer.get('fullName', 'Unknown')}")
-            st.markdown(f"**Email:** {selected_customer.get('email', 'No email')}")
-            st.markdown(f"**Customer Type:** {selected_customer.get('customerType', 'Unknown')}")
-        
-        with col2:
-            st.markdown(f"**Total Orders:** {selected_customer.get('total_orders', 0)}")
-            st.markdown(f"**Last Order:** {selected_customer.get('lastOrderDate', 'Never')}")
-            st.markdown(f"**Amount to Next Level:** ${selected_customer.get('amountToNextDiscountLevel', 0)}")
-        
-        # Response management section
-        st.markdown("### Response Management")
-        
-        # Get current response status
-        current_response = response_manager.get_customer_history(selected_customer['email'])
-        is_excluded = response_manager.is_customer_excluded(selected_customer['email'])
-        
-        # Display current status
-        st.markdown(f"**Current Status:** {'Excluded' if is_excluded else 'Active'}")
-        
-        if current_response:
-            st.markdown("**Last Response:**")
-            st.markdown(f"- Date: {current_response['last_response_date']}")
-            st.markdown(f"- Campaign: {current_response['responded_to_campaign']}")
-            if current_response.get('notes'):
-                st.markdown(f"- Notes: {current_response['notes']}")
-        
-        # Action buttons
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            if is_excluded:
-                if st.button("Resume Emails", key="resume_selected"):
-                    if response_manager.resume_customer(selected_customer['email']):
-                        st.success("Customer resumed successfully!")
-                        st.rerun()
-            else:
-                if st.button("Exclude", key="exclude_selected"):
-                    if response_manager.exclude_customer(
-                        selected_customer['email'],
-                        "Manual exclusion",
-                        current_response.get('responded_to_campaign', 'unknown') if current_response else 'unknown'
-                    ):
-                        st.success("Customer excluded successfully!")
-                        st.rerun()
-        
-        with col2:
-            # Mark as responded section
-            st.markdown("**Mark as Responded**")
-            campaign = st.selectbox(
-                "Select Campaign",
-                options=['new', 'dormant', 'level_up'],
-                key="response_campaign"
-            )
-            notes = st.text_input("Response Notes", key="response_notes")
-            
-            if st.button("Mark Responded", key="mark_responded"):
-                if response_manager.mark_customer_responded(
-                    selected_customer['email'],
-                    campaign,
-                    notes
-                ):
-                    st.success("Customer marked as responded!")
-                    st.rerun()
-        
-        # Re-engagement settings
-        st.markdown("### Re-engagement Settings")
-        col1, col2 = st.columns(2)
-        with col1:
-            reengage_days = st.number_input(
-                "Re-engage after (days)",
-                min_value=1,
-                max_value=365,
-                value=30,
-                key="reengage_days"
-            )
-        with col2:
-            reengage_campaign = st.selectbox(
-                "Re-engagement Campaign",
-                options=['new', 'dormant', 'level_up'],
-                key="reengage_campaign"
-            )
-        
-        if st.button("Set Re-engagement", key="set_reengage"):
-            if response_manager.set_reengagement(
-                selected_customer['email'],
-                reengage_days,
-                reengage_campaign
-            ):
-                st.success(f"Customer will be re-engaged after {reengage_days} days with {reengage_campaign} campaign!")
-                st.rerun()
-        
-        # Show history if available
-        if current_response and current_response.get('campaign_history'):
-            st.markdown("### Campaign History")
-            for entry in current_response['campaign_history']:
-                st.markdown(f"- {entry['response_date']}: {entry['action_taken']} ({entry['campaign']})")
-
-    # Add a divider
-    st.markdown("---")
-
-    # Add custom CSS for scrollable columns
-    st.markdown(
-        """
-        <style>
-        .scrollable-col {
-            max-height: 350px;
-            overflow-y: auto;
-            padding-right: 8px;
-        }
-        .close-btn {
-            float: right;
-            margin-top: -10px;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
-
-    # Create two columns for different views
-    col1, col2 = st.columns(2)
-
-    def open_recent_responses():
-        st.session_state['show_recent_responses'] = True
-
-    def close_recent_responses():
-        st.session_state['show_recent_responses'] = False
-        st.session_state['show_history_email'] = None
-
-    def open_excluded_customers():
-        st.session_state['show_excluded_customers'] = True
-
-    def close_excluded_customers():
-        st.session_state['show_excluded_customers'] = False
-
-    with col1:
-        st.markdown("### Recent Responses")
-        responses = response_manager.get_all_responses()
-        
-        if responses:
-            if not st.session_state['show_recent_responses']:
-                st.button("View Recent Responses", key="view_responses", on_click=open_recent_responses)
-            else:
-                st.button("Close", key="close_responses", on_click=close_recent_responses)
-                with st.container():
-                    st.markdown('<div class="scrollable-col">', unsafe_allow_html=True)
-                    # Convert to list for easier display
-                    response_list = [
-                        {
-                            "email": email,
-                            "last_response": data["last_response_date"],
-                            "campaign": data["responded_to_campaign"],
-                            "excluded": data["excluded_from_emails"],
-                            "notes": data.get("notes", "")
-                        }
-                        for email, data in responses.items()
-                    ]
-                    response_list.sort(key=lambda x: x["last_response"], reverse=True)
-                    for response in response_list:
-                        st.markdown(f"""
-                        **{response['email']}** - {response['last_response']}  
-                        Campaign: {response['campaign'].title()}  
-                        Status: {'Excluded' if response['excluded'] else 'Active'}  
-                        {f"Notes: {response['notes']}" if response['notes'] else ""}
-                        """)
-                        c1, c2 = st.columns(2)
-                        with c1:
-                            if response['excluded']:
-                                if st.button("Resume Emails", key=f"resume_{response['email']}"):
-                                    if response_manager.resume_customer(response['email']):
-                                        st.success("Customer resumed successfully!")
-                                        st.rerun()
-                            elif not response['excluded']:
-                                if st.button("Exclude", key=f"exclude_{response['email']}"):
-                                    if response_manager.exclude_customer(
-                                        response['email'],
-                                        "Manual exclusion",
-                                        response['campaign']
-                                    ):
-                                        st.success("Customer excluded successfully!")
-                                        st.rerun()
-                        with c2:
-                            if st.button("View History", key=f"history_{response['email']}"):
-                                if st.session_state['show_history_email'] == response['email']:
-                                    st.session_state['show_history_email'] = None
-                                else:
-                                    st.session_state['show_history_email'] = response['email']
-                        # Inline history display
-                        if st.session_state['show_history_email'] == response['email']:
-                            history = response_manager.get_customer_history(response['email'])
-                            if history and history.get("campaign_history"):
-                                st.markdown("**Campaign History:**")
-                                for entry in history["campaign_history"]:
-                                    st.markdown(f"- {entry['response_date']}: {entry['action_taken']} ({entry['campaign']})")
-                            else:
-                                st.info("No campaign history for this customer.")
-                        st.markdown("---")
-                    st.markdown('</div>', unsafe_allow_html=True)
-        else:
-            st.info("No customer responses recorded yet.")
-
-    with col2:
-        st.markdown("### Excluded Customers")
-        excluded = response_manager.get_all_excluded_customers()
-        
-        if not st.session_state['show_excluded_customers']:
-            st.button("View Excluded Customers", key="view_excluded", on_click=open_excluded_customers)
-        else:
-            st.button("Close", key="close_excluded", on_click=close_excluded_customers)
-            with st.container():
-                st.markdown('<div class="scrollable-col">', unsafe_allow_html=True)
-                if excluded:
-                    excluded_list = [
-                        {
-                            "email": email,
-                            "exclusion_date": data["exclusion_date"],
-                            "reason": data["exclusion_reason"],
-                            "campaign": data["campaign_at_exclusion"],
-                            "resume_date": data.get("can_resume_date", "Indefinite")
-                        }
-                        for email, data in excluded.items()
-                    ]
-                    excluded_list.sort(key=lambda x: x["exclusion_date"], reverse=True)
-                    for customer in excluded_list:
-                        st.markdown(f"""
-                        **{customer['email']}** - {customer['exclusion_date']}  
-                        Campaign: {customer['campaign'].title()}  
-                        Reason: {customer['reason']}  
-                        Resume Date: {customer['resume_date']}
-                        """)
-                        if st.button("Resume Emails", key=f"resume_excluded_{customer['email']}"):
-                            if response_manager.resume_customer(customer['email']):
-                                st.success("Customer resumed successfully!")
-                                st.rerun()
-                        st.markdown("---")
-                else:
-                    st.info("No excluded customers.")
-                st.markdown('</div>', unsafe_allow_html=True)
-
 # === Preview & Verification Section ===
 if st.session_state.get("generated_emails"):
     st.markdown("---")
@@ -1162,17 +1267,16 @@ if st.session_state.get("generated_emails"):
             title = f"Follow-up #{email_data['follow_up_count']} - {title}"
             
         with st.expander(title, expanded=False):
-            # Display email details
+            # Email details section first
             st.markdown("### Email Details")
             st.markdown(f"**To:** {email_data['to'] if not st.session_state['test_mode'] else 'Test Email'}")
-            st.markdown(f"**Subject:** {email_data['subject']}")
-            st.markdown(f"**Template:** {email_data.get('template', 'N/A')}")
-            if 'follow_up_count' in email_data:
-                st.markdown(f"**Follow-up #:** {email_data['follow_up_count']}")
-            if 'campaign' in email_data:
-                st.markdown(f"**Campaign:** {email_data['campaign'].title()}")
+            edited_subject = st.text_input(
+                "Subject",
+                value=email_data['subject'],
+                key=f"subject_editor_{idx}"
+            )
             
-            # Email content editor
+            # Email content section
             st.markdown("### Email Content")
             edited_content = st.text_area(
                 "Edit email content",
@@ -1181,10 +1285,13 @@ if st.session_state.get("generated_emails"):
                 key=f"email_editor_{idx}"
             )
             
-            # Response management section
-            st.markdown("### Response Management")
-            col1, col2, col3 = st.columns(3)
+            # Additional details section
+            st.markdown("### Additional Details")
+            st.markdown(f"**Template:** {email_data.get('template', 'N/A')}")
+            st.markdown(f"**Campaign:** {email_data.get('campaign', 'N/A').title()}")
             
+            # Action buttons
+            col1, col2 = st.columns(2)
             with col1:
                 if st.button("✅ Approve & Send", key=f"send_{idx}", use_container_width=True):
                     try:
@@ -1194,7 +1301,7 @@ if st.session_state.get("generated_emails"):
                         # Send the edited email
                         success = pipeline.smtp_client.send_email(
                             email_data['to'] if not st.session_state['test_mode'] else st.session_state.get('test_email'),
-                            email_data['subject'],
+                            edited_subject,  # Use the edited subject
                             edited_content,
                             test_mode=st.session_state['test_mode']
                         )
@@ -1232,22 +1339,6 @@ if st.session_state.get("generated_emails"):
                     # Wait before rerunning to ensure toast is seen
                     time.sleep(1)
                     st.rerun()
-                    
-            with col3:
-                if st.button("📝 Mark Responded", key=f"responded_{idx}", use_container_width=True):
-                    # Add a text input for notes
-                    notes = st.text_input("Response Notes", key=f"notes_{idx}")
-                    if st.button("Confirm Response", key=f"confirm_response_{idx}"):
-                        if response_manager.mark_customer_responded(
-                            email_data['to'],
-                            email_data.get('campaign', 'unknown'),
-                            notes
-                        ):
-                            st.success("Customer marked as responded!")
-                            # Remove the email from preview
-                            st.session_state["generated_emails"].pop(idx)
-                            time.sleep(1)
-                            st.rerun()
 
 # === Results Display ===
 if st.session_state.get("last_run_time"):
