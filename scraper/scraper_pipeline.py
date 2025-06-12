@@ -3,19 +3,19 @@ import sys
 import argparse
 import signal
 
-def reap_zombie_children(signum, frame):
-    import os
-    try:
-        while True:
-            pid, _ = os.waitpid(-1, os.WNOHANG)
-            if pid == 0:
-                break
-    except ChildProcessError:
-        pass
+# def reap_zombie_children(signum, frame):
+#     import os
+#     try:
+#         while True:
+#             pid, _ = os.waitpid(-1, os.WNOHANG)
+#             if pid == 0:
+#                 break
+#     except ChildProcessError:
+#         pass
 
-signal.signal(signal.SIGCHLD, reap_zombie_children)
+# signal.signal(signal.SIGCHLD, reap_zombie_children)
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))) #TODO: fix this skib workaround
+# sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))) #TODO: fix this skib workaround
 
 import pandas as pd
 import asyncio
