@@ -1075,7 +1075,7 @@ with st.expander("👥 Response Management", expanded=False):
         st.session_state['show_excluded_customers'] = False
 
     with col1:
-        st.markdown("### Recent Responses")
+        st.markdown("### All Marked Responses")
         responses = response_manager.get_all_responses()
         
         if responses:
