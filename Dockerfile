@@ -60,7 +60,7 @@ COPY --from=builder /root/.local /root/.local
 # Expose Streamlit port
 EXPOSE 8501
 
-ENTRYPOINT ["/usr/bin/tini", "--"]
+# ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # Default run command
 CMD ["uv", "run", "streamlit", "run", "app.py"]
