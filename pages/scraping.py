@@ -24,19 +24,57 @@ def get_latest_metric_file(folder, prefix):
 
 # === Settings Panel ===
 with st.expander("⚙️ Scraper Settings", expanded=False):
-    st.session_state["advocare_username"] = st.text_input("AdvoCare Username", st.session_state["advocare_username"])
-    st.session_state["advocare_password"] = st.text_input("AdvoCare Password", st.session_state["advocare_password"], type="password")
+    st.session_state["advocare_username"] = st.text_input(
+        "AdvoCare Username", 
+        st.session_state["advocare_username"],
+        help="Enter the your Advocare account email."
+    )
+    st.session_state["advocare_password"] = st.text_input(
+        "AdvoCare Password", 
+        st.session_state["advocare_password"], 
+        type="password",
+        help="Enter the your Advocare account password."
+    )
 
-    st.session_state["proxy_user"] = st.text_input("Proxy Username", st.session_state["proxy_user"])
-    st.session_state["proxy_pass"] = st.text_input("Proxy Password", st.session_state["proxy_pass"], type="password")
-    st.session_state["proxy_host"] = st.text_input("Proxy Host", st.session_state["proxy_host"])
-    st.session_state["proxy_port"] = st.text_input("Proxy Port", st.session_state["proxy_port"])
+    st.session_state["proxy_user"] = st.text_input(
+        "Proxy Username", 
+        st.session_state["proxy_user"],
+        help="Username for proxy authentication."
+    )
+    st.session_state["proxy_pass"] = st.text_input(
+        "Proxy Password", 
+        st.session_state["proxy_pass"], 
+        type="password",
+        help="Password for proxy authentication."
+    )
+    st.session_state["proxy_host"] = st.text_input(
+        "Proxy Host", 
+        st.session_state["proxy_host"],
+        help="IP address or domain name the proxy server."
+    )
+    st.session_state["proxy_port"] = st.text_input(
+        "Proxy Port", 
+        st.session_state["proxy_port"],
+        help="Port number used by the proxy server."
+    )
 
-    st.session_state["headless"] = st.toggle("Run browser in headless mode", value=st.session_state["headless"])
+    st.session_state["headless"] = st.toggle(
+        "Run browser in headless mode", 
+        value=st.session_state["headless"],
+        help="Enable this to run the browser without a visible UI."
+    )
 
-    st.session_state["debug"] = st.toggle("🧪 Debug Mode", value=st.session_state.get("debug", False))
+    st.session_state["debug"] = st.toggle(
+        "🧪 Debug Mode", 
+        value=st.session_state.get("debug", False),
+        help="Enable debug mode to test individual steps and limit scrape volume."
+    )
     if st.session_state["debug"]:
-        st.session_state["debug_limit"] = st.number_input("Limit debug items (N)", min_value=1, max_value=100, value=10)
+        st.session_state["debug_limit"] = st.number_input(
+            "Limit debug items (N)", 
+            min_value=1, max_value=100, value=10,
+            help="Number of items to process in debug mode per section."
+        )
 
     if st.button("💾 Save Settings"):
         save_session_state_to_env()
@@ -148,7 +186,13 @@ with st.expander("📜 View Scraper Logs", expanded=False):
         st.warning("No log files found in scraper/logs.")
     else:
         selected_log = st.selectbox("Choose a log file to view:", log_files)
-        num_lines = st.slider("How many lines to show?", min_value=10, max_value=500, value=100, step=10)
+
+        # Increased upper limit to 10,000 lines
+        num_lines = st.slider(
+            "How many lines to show?", 
+            min_value=10, max_value=10000, value=100, step=50,
+            help="Adjust how many lines of the log file you want to preview below."
+        )
 
         with open(selected_log, "r", encoding="utf-8") as f:
             lines = f.readlines()[-num_lines:]

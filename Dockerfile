@@ -5,8 +5,7 @@ FROM python:3.11-slim AS builder
 RUN apt-get update && apt-get install -y \
     curl \
     unzip \
-    build-essential \
-    tini \
+    build-essential
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv
@@ -48,6 +47,7 @@ ENV PYTHONUNBUFFERED=1 \
 RUN apt-get update && apt-get install -y \
     chromium \
     chromium-driver \
+    tini \
     && rm -rf /var/lib/apt/lists/*
 
 # Set working directory
@@ -60,7 +60,7 @@ COPY --from=builder /root/.local /root/.local
 # Expose Streamlit port
 EXPOSE 8501
 
-# ENTRYPOINT ["/usr/bin/tini", "--"]
+ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # Default run command
 CMD ["uv", "run", "streamlit", "run", "app.py"]
