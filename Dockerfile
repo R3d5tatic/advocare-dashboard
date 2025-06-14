@@ -5,7 +5,7 @@ FROM python:3.11-slim AS builder
 RUN apt-get update && apt-get install -y \
     curl \
     unzip \
-    build-essential
+    build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv
