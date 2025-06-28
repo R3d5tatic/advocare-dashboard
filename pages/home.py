@@ -101,12 +101,5 @@ for seg in ["New", "Active", "Dormant", "Follow-Up", "No Orders"]:
         df = pd.DataFrame(segments[seg])
         if not df.empty:
             st.dataframe(df[["fullName", "email", "total_orders", "top_product", "lastOrderDate"]])
-            st.download_button(
-                label=f"📥 Download {seg} CSV",
-                data=df.to_csv(index=False).encode("utf-8"),
-                file_name=f"{seg.lower()}_customers.csv",
-                mime="text/csv",
-                use_container_width=True
-            )
         else:
             st.info("No customers in this segment.")

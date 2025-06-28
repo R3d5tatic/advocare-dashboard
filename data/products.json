@@ -34,5 +34,15 @@
       "Helps with weight management",
       "Boosts energy levels"
     ]
+  },
+  {
+    "id": "test_e4f403",
+    "name": "test 4",
+    "description": "test bah",
+    "price": 49.95,
+    "benefits": [
+      "energy",
+      "milk"
+    ]
   }
 ]

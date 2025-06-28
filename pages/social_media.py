@@ -27,32 +27,55 @@ def to_snake_case(text: str) -> str:
 with st.expander("🛠️ Campaign Editor"):
     tabs = st.tabs(["➕ Create Campaign", "🛠 Edit Campaign"])
 
-    # Create
+    # === Create
     with tabs[0]:
-        new_name = st.text_input("Campaign Name", placeholder="e.g., Educational Push")
-        new_desc = st.text_input("Short Description", placeholder="Explain what this campaign is for")
-        if st.button("Create Campaign"):
-            key = to_snake_case(new_name)
-            result = campaign_manager.create_campaign(key, new_name, new_desc)
-            if result.success:
-                st.success(f"✅ Campaign '{key}' created.")
-                st.rerun()
-            else:
-                st.warning(f"⚠️ {result.error}")
+        new_name = st.text_input(
+            "Campaign Name", 
+            placeholder="e.g., Educational Push", 
+            help="Give your campaign a unique name."
+        )       
 
-    # Edit
+        new_desc = st.text_input(
+            "Short Description", 
+            placeholder="Explain what this campaign is for",
+            help="Briefly describe the goal or target of this campaign."
+        )
+
+        # Get all existing campaign keys
+        existing_keys = [c["key"] for c in campaign_manager.get_campaigns().data]
+        
+        if st.button("Create Campaign", help="Click to create and save a new campaign"):
+            key = to_snake_case(new_name)
+            if not new_name.strip():
+                st.warning("⚠️ Campaign name cannot be empty.")
+            elif key in existing_keys:
+                st.warning(f"⚠️ Campaign key '{key}' already exists.")
+            else:
+                result = campaign_manager.create_campaign(key, new_name, new_desc)
+                if result.success:
+                    st.success(f"✅ Campaign '{key}' created.")
+                    st.session_state.selected_campaign_key = key
+                    st.rerun()
+                else:
+                    st.error(f"❌ {result.error}")
+
+    # === Edit
     with tabs[1]:
-        campaigns_result = campaign_manager.get_campaigns()
-        campaigns = campaigns_result.data if campaigns_result.success else []
+        campaigns = campaign_manager.get_campaigns().data
         if not campaigns:
             st.info("No campaigns created yet.")
         else:
             options = [f"{c['key']} — {c['description']}" for c in campaigns]
-            selected = st.selectbox("Select Campaign", options)
+            selected = st.selectbox(
+                "Select Campaign", 
+                options,
+                help="Choose an existing campaign to edit or update."
+            )
+
             campaign_key = selected.split(" — ")[0]
             st.session_state.selected_campaign_key = campaign_key
 
-            if st.button("🗑️ Delete This Campaign", type="primary"):
+            if st.button("🗑️ Delete This Campaign", type="primary", help="Permanently delete this campaign"):
                 result = campaign_manager.delete_campaign(campaign_key)
                 if result.success:
                     st.warning(f"🗑️ Campaign '{campaign_key}' deleted.")
@@ -60,29 +83,39 @@ with st.expander("🛠️ Campaign Editor"):
                 else:
                     st.error(f"❌ Failed to delete campaign: {result.error}")
 
-            st.markdown(f"#### ✏️ Campaign Prompt")
+            # === Prompt Editing Tabs ===
+            st.markdown("#### ✏️ Prompt Sections")
+
             prompt_result = prompt_manager.get_prompt(campaign_key)
             if not prompt_result.success:
                 st.error(prompt_result.error)
                 st.stop()
-            prompt = prompt_result.data
 
-            section_tabs = st.tabs(["🤖 System", "🔒 Compliance", "🎬 Script", "🏞️ Environment", "📱 Instagram", "📹 YouTube"])
-            system_block, compliance_block, script_block, environment_block, instagram_block, youtube_block, _ = prompt_manager.parse_prompt_sections(prompt)
+            labels = ["🤖 System", "🔒 Compliance", "🎬 Script", "🏞️ Environment", "📱 Instagram", "📹 YouTube"]
+            tool_tips = [
+                "General AI instructions for generating consistent behavior.",
+                "Include legal, brand, or safety rules the content must follow.",
+                "Main structure or content body to be generated.",
+                "Describe background visuals, tone, or setting.",
+                "Include hashtags, handles, or platform-specific tags.",
+                "Add YouTube tags, title ideas, or SEO descriptors."
+            ]
 
-            with section_tabs[0]:
-                updated_system = st.text_area("System Instructions", system_block, height=160)
-            with section_tabs[1]:
-                updated_compliance = st.text_area("Compliance Guidelines", compliance_block, height=180)
-            with section_tabs[2]:
-                updated_script = st.text_area("Script Section", script_block, height=180)
-            with section_tabs[3]:
-                updated_environment = st.text_area("Environment Section", environment_block, height=180)                
-            with section_tabs[4]:
-                updated_instagram = st.text_area("Instagram Block", instagram_block, height=120)
-            with section_tabs[5]:
-                updated_youtube = st.text_area("YouTube Metadata", youtube_block, height=120)
+            tabs = st.tabs(labels)
+            sections = prompt_manager.parse_prompt_sections(prompt_result.data)
+            updated_sections = []
 
+            for i, tab in enumerate(tabs):
+                with tab:
+                    updated = st.text_area(
+                        label=labels[i],
+                        value=sections[i],
+                        height=160,
+                        help=tool_tips[i]
+                    )
+                    updated_sections.append(updated)
+
+            # === Variable Schema Management ===
             st.markdown("#### 🎛️ Defined Variables")
             var_schema_result = campaign_manager.get_variable_schema(campaign_key)
             if not var_schema_result.success:
@@ -90,24 +123,48 @@ with st.expander("🛠️ Campaign Editor"):
                 st.stop()
 
             variable_schema = var_schema_result.data
-            updated_schema = []
 
+            if st.button("➕ Add Variable", key="add_var_btn", help="Append a new blank variable to this campaign"):
+                variable_schema.append({"name": "", "type": "text"})
+                save_result = campaign_manager.save_variables(campaign_key, variable_schema)
+                if save_result.success:
+                    st.rerun()
+                else:
+                    st.error(f"❌ Failed to save new variable: {save_result.error}")
+
+            updated_schema = []
             for i, var in enumerate(variable_schema):
                 if isinstance(var, str):
                     var = { "name": var, "type": "text" }
 
                 col1, col2, col3, col4 = st.columns([2, 2, 2, 1])
                 with col1:
-                    var_name = st.text_input("Variable", var.get("name", ""), key=f"var_name_{i}")
+                    var_name = st.text_input(
+                        "Variable Name", 
+                        var.get("name", ""), 
+                        key=f"var_name_{i}",
+                        help=f"This variable will be referenced in the prompt with {{variable_name}}."
+                    )
                 with col2:
-                    var_type = st.selectbox("Type", ["text", "dropdown"], index=0 if var.get("type") == "text" else 1, key=f"var_type_{i}")
+                    var_type = st.selectbox(
+                        "Input Type", 
+                        ["text", "dropdown"], 
+                        index=0 if var.get("type") == "text" else 1, 
+                        key=f"var_type_{i}",
+                        help="Choose 'text' for free-form input or 'dropdown' for predefined options."
+                    )
                 with col3:
                     var_source = ""
                     if var_type == "dropdown":
-                        var_source = st.selectbox("Source", ["products"], key=f"var_source_{i}")
+                        var_source = st.selectbox(
+                            "Dropdown Source", 
+                            ["products"], 
+                            key=f"var_source_{i}",
+                            help="Select a data source for the dropdown. Currently only 'products' is supported."
+                        )                
                 with col4:
                     del_key = f"del_var_{i}"
-                    if st.button("❌", key=del_key):
+                    if st.button("❌", key=del_key, help="Delete this variable from the campaign"):
                         delete_result = campaign_manager.delete_variable(campaign_key, var["name"])
                         if delete_result.success:
                             st.warning(f"🗑️ Variable '{var['name']}' deleted.")
@@ -121,17 +178,20 @@ with st.expander("🛠️ Campaign Editor"):
                     **({"source": var_source} if var_type == "dropdown" else {})
                 })
 
-            st.markdown("#### 📋 Copy Available Prompt Variables")
-            preview_vars = [v["name"] for v in updated_schema]
-            preview_vars += ["product", "product_description", "product_price", "product_benefits", "product_benefits_list"]
-            preview_vars = sorted(set(preview_vars))
+            # === Copy-to-Clipboard Buttons
+            st.markdown("#### 📋 Copy Prompt Variables")
+            preview_vars = sorted(set([
+                *[v["name"] for v in updated_schema],
+                "product", "product_description", "product_price", "product_benefits", "product_benefits_list"
+            ]))
+
             cols = st.columns(4)
             for i, var in enumerate(preview_vars):
                 with cols[i % 4]:
                     components.html(
                         f"""
-                        <button onclick="navigator.clipboard.writeText('{{{{{var}}}}}')"
-                            class="st-copy-button">📋 {{ {{ {var} }} }}</button>
+                        <button onclick="navigator.clipboard.writeText('{{{{ {var} }}}}')"
+                            class="st-copy-button">📋 {{{{ {var} }}}}</button>
                         <style>
                         .st-copy-button {{
                             display: inline-flex;
@@ -153,7 +213,28 @@ with st.expander("🛠️ Campaign Editor"):
                         </style>
                         """,
                         height=50
-                    )
+                    )                
+
+            if st.button("💾 Save Campaign Changes"):
+                updated_sections_dict = {
+                    "system": updated_sections[0],
+                    "compliance": updated_sections[1],
+                    "script": updated_sections[2],
+                    "environment": updated_sections[3],
+                    "instagram": updated_sections[4],
+                    "youtube": updated_sections[5],
+                }
+
+                update_result = campaign_manager.update_prompt_and_variables(
+                    campaign_key,
+                    updated_sections=updated_sections_dict,
+                    updated_variables=updated_schema
+                )
+
+                if update_result.success:
+                    st.success("✅ Campaign changes saved.")
+                else:
+                    st.error(f"❌ Failed to save: {update_result.error}")
 
 # === Script Generator
 st.divider()
@@ -286,7 +367,6 @@ with col1:
         status.markdown("🧠 Generating...")
         result = campaign_manager.execute_campaign(campaign_key, data, filename, save=not test)
 
-with col1:
     st.markdown("""
         <a href="https://www.opus.pro" target="_blank">
             <button style="width:100%; padding:0.5rem 1rem; font-size:16px; background-color:#f37a2b; color:white; border:none; border-radius:4px;">
@@ -300,7 +380,7 @@ if result:
     if result.success:
         st.success("✅ Script generated.")
         st.text_area("📄 Script", result.data["script"], height=300)
-        col1 = st.columns(2)
+        col1, _ = st.columns(2)
         with col1:
             st.download_button("📥 Download", result.data["script"], file_name=f"{filename}.txt", mime="text/plain")
     else:

@@ -30,6 +30,10 @@ class CampaignManager:
     def create_campaign(self, key: str, name: str, description: str) -> Result:
         if any(c["key"] == key for c in self.campaigns):
             return Result(success=False, error=f"Campaign '{key}' already exists.")
+        
+        default_prompt = PromptManager.build_default_prompt()
+        system, compliance, script, environment, instagram, youtube, variables = PromptManager().parse_prompt_sections(default_prompt)
+
         self.campaigns.append({
             "key": key,
             "name": name,
@@ -38,8 +42,18 @@ class CampaignManager:
                 { "name": "product", "type": "dropdown", "source": "products" }
             ],
             "scripts": [],
-            "prompt_template": PromptManager.build_default_prompt()
+            "prompt_template": default_prompt,
+            "prompt_sections": {
+                "system": system,
+                "compliance": compliance,
+                "script": script,
+                "environment": environment,
+                "instagram": instagram,
+                "youtube": youtube,
+                "variables": variables
+            }
         })
+
         save_campaigns(self.campaigns)
         return Result(success=True)
 
@@ -78,7 +92,23 @@ class CampaignManager:
         campaign = self.get_campaign(key)
         if not campaign:
             return Result(success=False, error=f"Campaign '{key}' not found.")
+
         campaign["variables"] = updated_vars
+
+        # 🔁 Rebuild prompt_template using latest prompt_sections + new variable schema
+        if "prompt_sections" in campaign:
+            sections = campaign["prompt_sections"]
+            var_dict = {v["name"]: v.get("type", "text") for v in updated_vars}
+            campaign["prompt_template"] = self.prompt_manager.build_full_prompt(
+                sections.get("system", ""),
+                sections.get("compliance", ""),
+                sections.get("script", ""),
+                sections.get("environment", ""),
+                sections.get("instagram", ""),
+                sections.get("youtube", ""),
+                var_dict
+            )
+
         save_campaigns(self.campaigns)
         return Result(success=True)
 
@@ -97,12 +127,25 @@ class CampaignManager:
             campaign["variables"] = [v for v in campaign["variables"] if v["name"] != var_name]
             campaign["variables"].append(new_var)
         else:
-            # Upgrade legacy
             campaign["variables"] = [new_var]
+
+        # 🔁 Rebuild prompt_template
+        if "prompt_sections" in campaign:
+            sections = campaign["prompt_sections"]
+            var_dict = {v["name"]: v.get("type", "text") for v in campaign["variables"]}
+            campaign["prompt_template"] = self.prompt_manager.build_full_prompt(
+                sections.get("system", ""),
+                sections.get("compliance", ""),
+                sections.get("script", ""),
+                sections.get("environment", ""),
+                sections.get("instagram", ""),
+                sections.get("youtube", ""),
+                var_dict
+            )
 
         save_campaigns(self.campaigns)
         return Result(success=True)
-
+    
     def delete_variable(self, key: str, var_name: str) -> Result:
         campaign = self.get_campaign(key)
         if not campaign:
@@ -111,12 +154,28 @@ class CampaignManager:
         if isinstance(campaign.get("variables"), list):
             before = len(campaign["variables"])
             campaign["variables"] = [v for v in campaign["variables"] if v["name"] != var_name]
+
             if len(campaign["variables"]) != before:
+                # 🔁 Rebuild prompt_template
+                if "prompt_sections" in campaign:
+                    sections = campaign["prompt_sections"]
+                    var_dict = {v["name"]: v.get("type", "text") for v in campaign["variables"]}
+                    campaign["prompt_template"] = self.prompt_manager.build_full_prompt(
+                        sections.get("system", ""),
+                        sections.get("compliance", ""),
+                        sections.get("script", ""),
+                        sections.get("environment", ""),
+                        sections.get("instagram", ""),
+                        sections.get("youtube", ""),
+                        var_dict
+                    )
+
                 save_campaigns(self.campaigns)
                 return Result(success=True)
+
             return Result(success=False, error=f"Variable '{var_name}' not found.")
-        else:
-            return Result(success=False, error="Unsupported variable format.")
+
+        return Result(success=False, error="Unsupported variable format.")
 
     @staticmethod
     def extract_variables(template_text: str) -> list[str]:
@@ -152,3 +211,34 @@ class CampaignManager:
         except Exception as e:
             self.logger.exception("❌ Failed to execute campaign.")
             return Result(success=False, error=f"❌ Execution failed: {str(e)}")
+
+    def update_prompt_and_variables(
+        self,
+        key: str,
+        updated_sections: dict,
+        updated_variables: list
+    ) -> Result:
+        campaign = self.get_campaign(key)
+        if not campaign:
+            return Result(success=False, error=f"Campaign '{key}' not found.")
+
+        # Update prompt_sections
+        campaign["prompt_sections"] = updated_sections
+
+        # Update variables
+        campaign["variables"] = updated_variables
+
+        # Rebuild prompt_template from updated prompt_sections + variables
+        var_dict = {v["name"]: v.get("type", "text") for v in updated_variables}
+        campaign["prompt_template"] = self.prompt_manager.build_full_prompt(
+            updated_sections.get("system", ""),
+            updated_sections.get("compliance", ""),
+            updated_sections.get("script", ""),
+            updated_sections.get("environment", ""),
+            updated_sections.get("instagram", ""),
+            updated_sections.get("youtube", ""),
+            var_dict
+        )
+
+        save_campaigns(self.campaigns)
+        return Result(success=True)

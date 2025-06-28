@@ -64,9 +64,20 @@ Your task is to generate a short-form creator script and supporting social media
         ).strip()
 
     # === Prompt Logic ===
-    @staticmethod
-    def build_prompt_from_template(campaign: dict, content_data: dict) -> str:
+    def build_prompt_from_template(self, campaign: dict, content_data: dict) -> str:
         template = campaign.get("prompt_template", "")
+        if "prompt_sections" in campaign:
+            sections = campaign["prompt_sections"]
+            template = self.build_full_prompt(
+                sections.get("system", ""),
+                sections.get("compliance", ""),
+                sections.get("script", ""),
+                sections.get("environment", ""),
+                sections.get("instagram", ""),
+                sections.get("youtube", ""),
+                {v['name']: v.get('type', 'text') for v in campaign.get("variables", [])}
+            )
+            
         variables = campaign.get("variables", [])
 
         # Normalize variable schema
@@ -144,13 +155,45 @@ Your task is to generate a short-form creator script and supporting social media
     def get_prompt(self, key: str) -> Result:
         for c in self.campaigns:
             if c["key"] == key:
-                return Result(success=True, data=c.get("prompt_template", self.build_default_prompt()))
+                if "prompt_sections" in c:
+                    sections = c["prompt_sections"]
+                    full = self.build_full_prompt(
+                        sections.get("system", ""),
+                        sections.get("compliance", ""),
+                        sections.get("script", ""),
+                        sections.get("environment", ""),
+                        sections.get("instagram", ""),
+                        sections.get("youtube", ""),
+                        {v['name']: v.get('type', 'text') for v in c.get("variables", [])}
+                    )
+                    return Result(success=True, data=full)
+                elif "prompt_template" in c:
+                    return Result(success=True, data=c["prompt_template"])
+        return Result(success=False, error=f"Campaign '{key}' not found.")
+
+    def save_prompt_sections(self, key: str, system, compliance, script, environment, instagram, youtube) -> Result:
+        for c in self.campaigns:
+            if c["key"] == key:
+                c["prompt_sections"] = {
+                    "system": system,
+                    "compliance": compliance,
+                    "script": script,
+                    "environment": environment,
+                    "instagram": instagram,
+                    "youtube": youtube
+                }
+
+                variables = c.get("variables", [])
+                var_dict = {v["name"]: v.get("type", "text") for v in variables}
+                c["prompt_template"] = self.build_full_prompt(
+                    system, compliance, script, environment, instagram, youtube, var_dict
+                )
+
+                save_campaigns(self.campaigns)
+                return Result(success=True)
+
         return Result(success=False, error=f"Campaign '{key}' not found.")
 
     def save_prompt(self, key: str, prompt: str) -> Result:
-        for c in self.campaigns:
-            if c["key"] == key:
-                c["prompt_template"] = prompt
-                save_campaigns(self.campaigns)
-                return Result(success=True)
-        return Result(success=False, error=f"Campaign '{key}' not found.")
+        system, compliance, script, environment, instagram, youtube, _ = self.parse_prompt_sections(prompt)
+        return self.save_prompt_sections(key, system, compliance, script, environment, instagram, youtube)
