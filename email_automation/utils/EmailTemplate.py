@@ -73,6 +73,54 @@ class EmailTemplate:
         self.logger = logging.getLogger(__name__)
         self.debug = os.getenv('DEBUG', 'False') == 'True'
 
+    def _format_name(self, name: str) -> str:
+        """
+        Properly format a name to title case, handling edge cases.
+        
+        Args:
+            name: Raw name string (could be in various formats)
+            
+        Returns:
+            Properly title-cased name
+        """
+        if not name or name.strip() == "":
+            return ""
+        
+        # Clean up the name
+        name = name.strip()
+        
+        # Handle common edge cases
+        # Convert to lowercase first to normalize
+        name_lower = name.lower()
+        
+        # Apply title case
+        name_title = name_lower.title()
+        
+        # Handle special cases for common prefixes/suffixes
+        # List of words that should remain lowercase when not at the start
+        lowercase_words = ['de', 'da', 'do', 'das', 'dos', 'van', 'von', 'der', 'den', 'del', 'della', 'di', 'du', 'le', 'la', 'mac', 'mc', 'o\'', 'd\'', 'l\'']
+        
+        # Split into words
+        words = name_title.split()
+        
+        # Process each word
+        for i, word in enumerate(words):
+            # Keep first word as title case
+            if i == 0:
+                continue
+                
+            # Check if word should be lowercase
+            word_lower = word.lower()
+            if word_lower in lowercase_words:
+                words[i] = word_lower
+            # Handle contractions and possessives
+            elif "'" in word_lower:
+                # Keep the part after apostrophe lowercase if it's a common pattern
+                if word_lower.endswith("'s") or word_lower.endswith("'t") or word_lower.endswith("'re") or word_lower.endswith("'ll"):
+                    words[i] = word_lower
+        
+        return " ".join(words)
+
     def load_template(self, template_name: str, template_type: str = "email") -> Dict[str, str]:
         """
         Loads a template file from either email or prompt folder.
@@ -160,10 +208,10 @@ class EmailTemplate:
             self.logger.debug("\n=== Preparing Template Data ===")
             self.logger.debug(f"Raw customer data: {json.dumps(customer_data, indent=2)}")
         
-        # Split name and handle empty cases
+        # Split name and handle empty cases with proper title casing
         name_parts = customer_data['fullName'].split(',')
-        first_name = name_parts[0].strip() if name_parts else ""
-        last_name = name_parts[1].strip() if len(name_parts) > 1 else ""
+        first_name = self._format_name(name_parts[0].strip() if name_parts else "")
+        last_name = self._format_name(name_parts[1].strip() if len(name_parts) > 1 else "")
         
         if self.debug:
             self.logger.debug(f"Processed name: first_name='{first_name}', last_name='{last_name}'")

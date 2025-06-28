@@ -71,7 +71,7 @@ class EmailAutomationPipeline:
         
     def run_campaigns(self, campaign_name: Optional[str] = None, test_mode: bool = True, email_limit: Optional[int] = None) -> Dict:
         """
-        Run campaigns for eligible customers.
+        Run campaigns for eligible customers, considering campaign priority.
         
         Args:
             campaign_name: Optional campaign name to run
@@ -88,12 +88,24 @@ class EmailAutomationPipeline:
             # Run specific campaign
             return self.campaign_executor.execute_campaign(campaign_name, test_mode, email_limit)
         else:
-            # Run all campaigns
+            # Run all campaigns with priority consideration
+            # Get all customers organized by their highest priority campaign
+            campaign_customers = self.campaign_executor.get_all_eligible_customers_by_priority()
+            
             results = {}
             for campaign in ['new', 'dormant', 'level_up']:
                 if self.debug:
-                    self.logger.debug(f"Running campaign: {campaign}")
-                results[campaign] = self.campaign_executor.execute_campaign(campaign, test_mode, email_limit)
+                    self.logger.debug(f"Running campaign: {campaign} with {len(campaign_customers[campaign])} priority customers")
+                
+                # Execute campaign with the priority-filtered customer list
+                result = self.campaign_executor.execute_campaign_with_customers(
+                    campaign, 
+                    campaign_customers[campaign], 
+                    test_mode, 
+                    email_limit
+                )
+                results[campaign] = result
+                
             return results
             
     def run_follow_ups(self, campaign_name: Optional[str] = None, test_mode: bool = True, email_limit: Optional[int] = None) -> Dict:

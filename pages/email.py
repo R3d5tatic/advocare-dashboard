@@ -61,14 +61,54 @@ if 'show_excluded_customers' not in st.session_state:
 if 'show_history_email' not in st.session_state:
     st.session_state['show_history_email'] = None
 
-# Convert selection to pipeline format
-campaign_map = {
-    "All Campaigns": "all",
-    "New": "new",
-    "Dormant": "dormant",
-    "Level Up": "level_up"
-}
-selected_campaign = campaign_map[st.session_state["selected_campaign"]]
+# Utility function to format customer names properly
+def format_customer_name(name: str) -> str:
+    """
+    Properly format a customer name to title case, handling edge cases.
+    
+    Args:
+        name: Raw name string (could be in various formats)
+        
+    Returns:
+        Properly title-cased name
+    """
+    if not name or name.strip() == "":
+        return ""
+    
+    # Clean up the name
+    name = name.strip()
+    
+    # Handle common edge cases
+    # Convert to lowercase first to normalize
+    name_lower = name.lower()
+    
+    # Apply title case
+    name_title = name_lower.title()
+    
+    # Handle special cases for common prefixes/suffixes
+    # List of words that should remain lowercase when not at the start
+    lowercase_words = ['de', 'da', 'do', 'das', 'dos', 'van', 'von', 'der', 'den', 'del', 'della', 'di', 'du', 'le', 'la', 'mac', 'mc', 'o\'', 'd\'', 'l\'']
+    
+    # Split into words
+    words = name_title.split()
+    
+    # Process each word
+    for i, word in enumerate(words):
+        # Keep first word as title case
+        if i == 0:
+            continue
+            
+        # Check if word should be lowercase
+        word_lower = word.lower()
+        if word_lower in lowercase_words:
+            words[i] = word_lower
+        # Handle contractions and possessives
+        elif "'" in word_lower:
+            # Keep the part after apostrophe lowercase if it's a common pattern
+            if word_lower.endswith("'s") or word_lower.endswith("'t") or word_lower.endswith("'re") or word_lower.endswith("'ll"):
+                words[i] = word_lower
+    
+    return " ".join(words)
 
 # Helper: logger
 def make_step_logger():
@@ -92,10 +132,14 @@ def preview_email(pipeline, campaign_name, customer_data):
         # Get template handler
         template_handler = pipeline.campaign_executor.template_handler
         
-        # Generate email content
+        # Generate email content with properly formatted names
+        name_parts = customer_data['fullName'].split(',')
+        first_name = format_customer_name(name_parts[0].strip() if name_parts else "")
+        last_name = format_customer_name(name_parts[1].strip() if len(name_parts) > 1 else "")
+        
         template_data = {
-            'first_name': customer_data['fullName'].split(',')[0],
-            'last_name': customer_data['fullName'].split(',')[1] if ',' in customer_data['fullName'] else '',
+            'first_name': first_name,
+            'last_name': last_name,
             'email': customer_data['email'],
             'customer_type': customer_data.get('customerType', ''),
             'total_orders': customer_data.get('total_orders', 0),
@@ -909,7 +953,7 @@ with st.expander("👥 Response Management", expanded=False):
 
     # Create a searchable dropdown with customer options
     customer_options = {
-        f"{c.get('fullName', 'Unknown')} ({c.get('email', 'No email')})": c
+        f"{format_customer_name(c.get('fullName', 'Unknown'))} ({c.get('email', 'No email')})": c
         for c in customers
     }
 
@@ -940,7 +984,7 @@ with st.expander("👥 Response Management", expanded=False):
         col1, col2 = st.columns(2)
         
         with col1:
-            st.markdown(f"**Name:** {selected_customer.get('fullName', 'Unknown')}")
+            st.markdown(f"**Name:** {format_customer_name(selected_customer.get('fullName', 'Unknown'))}")
             st.markdown(f"**Email:** {selected_customer.get('email', 'No email')}")
             st.markdown(f"**Customer Type:** {selected_customer.get('customerType', 'Unknown')}")
         
@@ -1151,6 +1195,19 @@ with st.expander("👥 Response Management", expanded=False):
 with st.expander("🛠 Run Operations", expanded=True):
     st.subheader("🛠 Run Operations")
 
+    # Convert selection to pipeline format - do this here to get current session state
+    campaign_map = {
+        "All Campaigns": "all",
+        "New": "new",
+        "Dormant": "dormant",
+        "Level Up": "level_up"
+    }
+    selected_campaign = campaign_map[st.session_state["selected_campaign"]]
+    
+    # Debug logging
+    logger.debug(f"Current session state selected_campaign: {st.session_state['selected_campaign']}")
+    logger.debug(f"Mapped selected_campaign: {selected_campaign}")
+
     # Create columns for buttons based on test mode
     if st.session_state.get("test_mode", True):
         # Test Mode UI
@@ -1164,12 +1221,15 @@ with st.expander("🛠 Run Operations", expanded=True):
         
         with col2:
             if st.button("📨 Run Campaigns", use_container_width=True):
+                logger.debug(f"Run Campaigns button clicked")
                 logger.debug(f"Running campaign '{selected_campaign}' with settings: test_mode={st.session_state['test_mode']}, email_limit={st.session_state['email_limit']}")
                 with st.spinner("Running campaign..."):
                     if selected_campaign == "all":
+                        logger.debug("Running all campaigns individually")
                         # If "All Campaigns" is selected, run each campaign individually
                         results = {}
                         for campaign in ['new', 'dormant', 'level_up']:
+                            logger.debug(f"Running individual campaign: {campaign}")
                             result = pipeline.run_campaigns(
                                 campaign_name=campaign,
                                 test_mode=True,
@@ -1186,6 +1246,7 @@ with st.expander("🛠 Run Operations", expanded=True):
                             else:
                                 st.error(f"Error running {campaign} campaign: {result.get('error', 'Unknown error')}")
                     else:
+                        logger.debug(f"Running specific campaign: {selected_campaign}")
                         # Run specific campaign
                         result = pipeline.run_campaigns(
                             campaign_name=selected_campaign,
@@ -1205,12 +1266,15 @@ with st.expander("🛠 Run Operations", expanded=True):
         
         with col3:
             if st.button("📬 Run Follow-ups", use_container_width=True):
+                logger.debug(f"Run Follow-ups button clicked")
                 logger.debug(f"Running follow-ups for campaign '{selected_campaign}' with settings: test_mode={st.session_state['test_mode']}, email_limit={st.session_state['email_limit']}")
                 with st.spinner("Running follow-ups..."):
                     if selected_campaign == "all":
+                        logger.debug("Running all follow-ups individually")
                         # If "All Campaigns" is selected, run follow-ups for each campaign individually
                         results = {}
                         for campaign in ['new', 'dormant', 'level_up']:
+                            logger.debug(f"Running follow-ups for individual campaign: {campaign}")
                             result = pipeline.run_follow_ups(
                                 campaign_name=campaign,
                                 test_mode=True,
@@ -1227,6 +1291,7 @@ with st.expander("🛠 Run Operations", expanded=True):
                             else:
                                 st.error(f"Error running {campaign} follow-ups: {result.get('error', 'Unknown error')}")
                     else:
+                        logger.debug(f"Running follow-ups for specific campaign: {selected_campaign}")
                         # Run follow-ups for specific campaign
                         result = pipeline.run_follow_ups(
                             campaign_name=selected_campaign,
@@ -1354,3 +1419,44 @@ with st.expander("🔍 Debug Information", expanded=False):
         "email_limit": st.session_state.get("email_limit"),
         "selected_campaign": st.session_state.get("selected_campaign")
     })
+    
+    # Add campaign priority debug information
+    st.subheader("Campaign Priority Analysis")
+    
+    # Get campaign priority assignments
+    try:
+        campaign_customers = pipeline.campaign_executor.get_all_eligible_customers_by_priority()
+        
+        # Display summary
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("New Campaign", len(campaign_customers['new']))
+        with col2:
+            st.metric("Dormant Campaign", len(campaign_customers['dormant']))
+        with col3:
+            st.metric("Level Up Campaign", len(campaign_customers['level_up']))
+        
+        # Show detailed breakdown
+        st.markdown("### Customer Campaign Assignments")
+        
+        for campaign, customers in campaign_customers.items():
+            if customers:
+                with st.expander(f"{campaign.title()} Campaign ({len(customers)} customers)", expanded=False):
+                    for customer in customers[:10]:  # Show first 10 customers
+                        st.markdown(f"**{format_customer_name(customer.get('fullName', 'Unknown'))}** ({customer.get('email', 'No email')})")
+                    if len(customers) > 10:
+                        st.markdown(f"... and {len(customers) - 10} more customers")
+            else:
+                st.info(f"No customers assigned to {campaign} campaign")
+        
+        # Show customers not eligible for any campaign
+        all_customers = customer_manager.customer_info.get('customers', [])
+        assigned_customers = sum(len(customers) for customers in campaign_customers.values())
+        unassigned_count = len(all_customers) - assigned_customers
+        
+        if unassigned_count > 0:
+            st.warning(f"{unassigned_count} customers are not eligible for any campaign (may be in cooldown, excluded, or don't meet criteria)")
+        
+    except Exception as e:
+        st.error(f"Error analyzing campaign priority: {str(e)}")
+        st.exception(e)

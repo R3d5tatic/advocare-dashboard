@@ -1,6 +1,6 @@
 {
   "global_settings": {
-    "min_days_between_emails": 30,
+    "cooldown_days": 30,
     "max_emails_per_month": 3,
     "campaign_priority": [
       "level_up",
